@@ -553,3 +553,85 @@ table.t td,table.t th{overflow-wrap:anywhere}
   .seg button{padding:0 10px}
 }
 @media (max-width:640px){ .ab-r{flex:1 1 100%;justify-content:flex-end} .ab-l{flex-wrap:wrap} }
+
+/* ==========================================================
+   v1.4 — 목록 화면 공통 틀 (제목·설명 ↔ 주 행동 → 섹션 → 같은 높이 카드)
+   ========================================================== */
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 0 20px}
+.page-head h1{margin:0}
+.page-head p{margin:4px 0 0}
+.ph-a{display:flex;gap:10px;flex:none}
+.view.fit .page-head{margin:0}
+.sec{margin-top:28px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.sec-head h2{margin:0;font-size:1.25em}
+.cards-list{grid-auto-rows:1fr;align-items:stretch}
+.item-card{display:flex;flex-direction:column;gap:8px;padding:18px 20px}
+.item-card p{margin:0}
+.item-card h3{margin:0}
+.ic-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ic-foot{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:8px;flex-wrap:wrap}
+.sp{flex:1}
+.item-card .def{font-size:1.1em}
+.empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:32px;text-align:center}
+.empty .mascot{width:96px;height:96px}
+.empty-row{padding:16px 20px}
+/* 폼 */
+.form{display:flex;flex-direction:column;gap:6px;padding:20px 22px}
+.form .field{margin:0 0 10px}
+fieldset.field{border:0;padding:0;margin:0 0 10px;min-width:0}
+fieldset.field legend{font-family:var(--f-kr);padding:0;margin-bottom:6px}
+.field label{font-family:var(--f-kr)}
+.chipset{display:flex;flex-wrap:wrap;gap:8px}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 10px;border:2px solid var(--line);border-radius:999px;background:var(--paper-2);cursor:pointer}
+.chk input{width:24px;height:24px;margin:0;accent-color:var(--coral)}
+.chk:has(input:checked){background:var(--coral-soft);border-width:3px}
+.form-actions{display:flex;justify-content:flex-end;gap:10px;padding-top:6px;border-top:2px dashed var(--paper-2);margin-top:4px;padding-top:14px}
+.thumb{padding:0;border:var(--bw) solid var(--line);border-radius:14px;overflow:hidden;cursor:zoom-in;background:none;aspect-ratio:1}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-grid:empty{display:none}
+.big-photo{max-width:100%;max-height:70dvh;display:block;margin:auto;border-radius:12px}
+/* 학습 기록 */
+.two-sec{margin-top:16px;align-items:stretch}
+.sec-card{display:flex;flex-direction:column;gap:4px;padding:18px 20px}
+.sec-card>h2{margin:0 0 8px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal-h{text-align:center;font-size:.8em;color:var(--ink-2);font-family:var(--f-kr)}
+.cal-d{aspect-ratio:1;max-height:56px;display:grid;place-items:center;border:2px solid var(--line);border-radius:12px;background:var(--paper-2);font-family:var(--f-kr);font-size:.9em}
+.cal-d.on{background:var(--mint);color:var(--on-color)}
+.res-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.res-list li{padding:10px 12px;border-radius:14px;background:var(--paper-2)}
+.res-list p{margin:4px 0 0;font-size:.92em}
+.acc-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;row-gap:4px}
+.acc-list li{display:grid;grid-template-columns:110px 66px 1fr 44px;align-items:center;gap:8px;min-height:40px;border-bottom:2px solid var(--paper-2)}
+.acc-list .tag{font-size:.7em;padding:0 8px}
+.acc-list li>.tag:only-of-type{}
+.acc-list .bar{height:12px;grid-column:3}
+.acc-list .pc{text-align:right;font-family:var(--f-kr);color:var(--ink-2)}
+.wordlink{color:var(--ink);text-decoration:none;font-weight:700;padding:6px 0}
+.wordlink:hover,.wordlink:focus-visible{text-decoration:underline;color:var(--link)}
+/* 설정 */
+.set-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 0;border-bottom:2px solid var(--paper-2)}
+.set-row:last-child{border-bottom:0;padding-bottom:0}
+.set-row:first-of-type{padding-top:0}
+.sr-t{min-width:150px;flex:1}
+.sr-title{margin:0;font-family:var(--f-kr);font-size:1.05em}
+.sr-t .muted{margin:2px 0 0;font-size:.9em}
+.sr-c{display:flex;align-items:center;gap:8px;flex:none}
+.sr-c .input{width:240px}
+.brk{word-break:break-all}
+label.btn:focus-within{outline:4px solid var(--focus);outline-offset:3px}
+.ver-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.ver-list li{padding:12px 0;border-bottom:2px solid var(--paper-2)}
+.ver-list li:first-child{padding-top:0}
+.ver-list li:last-child{border-bottom:0;padding-bottom:0}
+.vl-h{display:flex;gap:12px;align-items:baseline}
+.ver-list p{margin:4px 0 0}
+.foot-note{margin-top:12px;font-size:.85em}
+@media (max-width:900px){ .acc-list{grid-template-columns:1fr} }
+@media (max-width:640px){
+  .page-head{flex-direction:column;align-items:stretch}
+  .set-row{flex-direction:column;align-items:flex-start}
+  .sr-c .input{width:100%} .sr-c{width:100%;flex-wrap:wrap}
+  .cards-list{grid-auto-rows:auto}
+}

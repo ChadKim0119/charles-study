@@ -91,6 +91,8 @@ const hi = (sentence, w) => esc(sentence).replace('___', `<b>${esc(w)}</b>`);
 const sayBtn = (text, label, rate) => `<button type="button" class="say" data-say="${esc(text)}"${rate ? ` data-rate="${rate}"` : ''} aria-label="${esc(label)}"><span aria-hidden="true">🔊</span></button>`;
 const line = (html, text, label, cls = '') => `<p class="line ${cls}"><span>${html}</span>${sayBtn(text, label)}</p>`;
 /* 학습 화면 공통 틀: 위 머리(위치) → 본문(할 일·작업) → 아래 행동 띠(결과 + 오른쪽 아래 다음) */
+const pageHead = (title, desc, action = '') => `<header class="page-head"><div><h1>${title}</h1>${desc ? `<p class="muted">${desc}</p>` : ''}</div>${action ? `<div class="ph-a">${action}</div>` : ''}</header>`;
+const secHead = (id, title, action = '') => `<div class="sec-head"><h2 id="${id}">${title}</h2>${action}</div>`;
 const taskHead = (left, center, right) => `<div class="task-head"><div class="th-l">${left}</div><div class="th-c">${center}</div><div class="th-r">${right}</div></div>`;
 function actionBar(el, { msg = '', state = '', left = '', right = '' } = {}) {
   const ab = $('#ab', el) || el; ab.className = 'actionbar ' + state;
@@ -500,63 +502,65 @@ V.write = (el, id) => {
 /* ================= 오답 노트 ================= */
 V.review = (el) => {
   const ws = words(); const list = ws.filter(w => weak(w.id)).sort((a, b) => (st(b.id).wrong - st(b.id).right) - (st(a.id).wrong - st(a.id).right));
-  el.innerHTML = `<div class="row" style="justify-content:space-between"><h1>Review</h1>${list.length ? '<a class="btn coral" href="#/quiz/weak"><span aria-hidden="true">📒</span> Review quiz</a>' : ''}</div>
-  <p class="muted">Words you missed in quizzes or that were marked on the worksheet. Get one right 2 more times and it leaves the list.</p>
-  ${list.length ? `<div class="grid g2">${list.map(w => { const s = st(w.id); return `<article class="card" aria-labelledby="rv-${w.id}">
-    <div class="row" style="justify-content:space-between"><h2 class="bigword sm" id="rv-${w.id}">${esc(w.w)}</h2><span class="tag coral">Missed ${s.wrong} · Right ${s.right}</span></div>
+  el.innerHTML = `${pageHead('Review', `${list.length} word${list.length === 1 ? '' : 's'} to practice. Get a word right 2 more times and it leaves the list.`,
+    list.length ? '<a class="btn coral" href="#/quiz/weak"><span aria-hidden="true">📒</span> Review quiz <span aria-hidden="true">▶</span></a>' : '')}
+  ${list.length ? `<div class="grid g2 cards-list">${list.map(w => { const s = st(w.id); return `<article class="card item-card" aria-labelledby="rv-${w.id}">
+    <div class="ic-head"><h2 class="bigword sm" id="rv-${w.id}">${esc(w.w)}</h2><span class="tag en">${esc(w.pos)}</span><span class="sp"></span><span class="tag coral">Missed ${s.wrong} · Right ${s.right}</span></div>
     <p class="def en">${esc(w.def)}</p>${KO(w.ko)}${w.spellNote ? `<p class="note"><span aria-hidden="true">💡</span> ${esc(w.spellNote)}</p>` : ''}
-    <div class="row"><button class="btn sm sky" data-say="${esc(w.w)}" aria-label="Listen to ${esc(w.w)}"><span aria-hidden="true">🔊</span></button><button class="btn sm" data-pic-open="${w.id}"><span aria-hidden="true">🖼️</span> Picture</button><a class="btn sm" href="#/cards/${w.id}"><span aria-hidden="true">🃏</span> Card</a><button class="btn sm mint" data-ok="${w.id}"><span aria-hidden="true">✓</span> I know it now</button></div></article>`; }).join('')}</div>`
-    : `<div class="card mint" style="text-align:center"><h2>No words to review! 🎉</h2></div>`}`;
+    <div class="ic-foot">${sayBtn(w.w, 'Listen to ' + w.w)}<button type="button" class="say" data-pic-open="${w.id}" aria-label="Picture for ${esc(w.w)}"><span aria-hidden="true">🖼️</span></button><span class="sp"></span>
+      <a class="btn sm" href="#/cards/${w.id}">Card</a><button class="btn sm mint" data-ok="${w.id}"><span aria-hidden="true">✓</span> I know it</button></div></article>`; }).join('')}</div>`
+    : `<section class="card mint empty"><svg class="mascot" aria-hidden="true"><use href="#tori"/></svg><h2>No words to review! 🎉</h2><a class="btn sun" href="#/quiz/today">Play today's 10 <span aria-hidden="true">▶</span></a></section>`}`;
   $$('[data-ok]', el).forEach(b => b.onclick = () => { const s = st(b.dataset.ok); s.review = false; s.known = true; s.right = Math.max(s.right, s.wrong); save(); addStars(1); route(); });
 };
 
 /* ================= 자료 넣기 ================= */
 V.materials = (el) => {
-  el.innerHTML = `<h1>Add Materials</h1><p class="muted">Keep tests, worksheets and notes from school here. Photos and scores are saved only in this browser.</p>
-  <div class="section-title"><h2>📚 Choose a unit</h2></div>
-  <div class="grid g2">${S.sets.map(x => `<div class="card ${x.id === S.active ? 'sun' : ''}"><h3 class="en">${esc(x.title)}</h3><p class="muted">${esc(x.date || '')} · ${x.words.length} words · ${esc(x.source || '')}</p>
-    <div class="row">${x.id === S.active ? '<span class="tag mint">Studying now</span>' : `<button class="btn sm sun" data-use="${x.id}">Study this unit</button>`}${x.id !== window.SEED_SET.id ? `<button class="btn sm" data-delset="${x.id}">Delete</button>` : ''}</div></div>`).join('')}</div>
+  el.innerHTML = `${pageHead('Add Materials', 'Keep tests, worksheets and notes from school. Photos and scores are saved only in this browser.')}
+  <section class="sec" aria-labelledby="unitsT">${secHead('unitsT', '📚 Units')}
+  <div class="grid g2 cards-list">${S.sets.map(x => `<article class="card item-card ${x.id === S.active ? 'sun' : ''}"><div class="ic-head"><h3 class="en">${esc(x.title)}</h3><span class="sp"></span>${x.id === S.active ? '<span class="tag mint">Studying now</span>' : ''}</div><p class="muted">${esc(x.date || '')} · ${x.words.length} words · ${esc(x.source || '')}</p>
+    <div class="ic-foot"><span class="sp"></span>${x.id !== window.SEED_SET.id ? `<button class="btn sm" data-delset="${x.id}">Delete</button>` : ''}${x.id === S.active ? '' : `<button class="btn sm sun" data-use="${x.id}">Study this unit</button>`}</div></article>`).join('')}</div></section>
 
-  <div class="section-title"><h2>📷 Save test & worksheet photos</h2></div>
-  <form class="card" id="matF">
+  <section class="sec" aria-labelledby="saveT">${secHead('saveT', '📷 Save a test or worksheet')}
+  <form class="card form" id="matF">
     <div class="grid g3"><div class="field"><label for="mT">Title</label><input class="input" id="mT" required placeholder="e.g. December word test"></div>
     <div class="field"><label for="mK">Type</label><select class="input" id="mK"><option>Test</option><option>Worksheet</option><option>Textbook</option><option>Notice</option><option>Other</option></select></div>
     <div class="field"><label for="mD">Date</label><input class="input" id="mD" type="date" value="${today()}"></div></div>
-    <div class="grid g2"><div class="field"><label for="mS">Score (optional)</label><input class="input" id="mS" placeholder="e.g. 18 / 20"></div>
-    <div class="field"><label for="mP">Photos (more than one is OK)</label><input class="input" id="mP" type="file" accept="image/*" multiple></div></div>
-    <div class="field"><label>Missed words (optional) — they go to Review</label><div class="row" id="mW">${words().map(w => `<label class="tag en" style="cursor:pointer;font-size:1em;padding:6px 12px"><input type="checkbox" value="${w.id}" style="width:24px;height:24px;vertical-align:middle"> ${esc(w.w)}</label>`).join('')}</div></div>
+    <div class="grid g2"><div class="field"><label for="mS">Score <span class="muted">(optional)</span></label><input class="input" id="mS" placeholder="e.g. 18 / 20"></div>
+    <div class="field"><label for="mP">Photos <span class="muted">(one or more)</span></label><input class="input" id="mP" type="file" accept="image/*" multiple></div></div>
+    <fieldset class="field"><legend>Missed words <span class="muted">(optional — they go to Review)</span></legend><div class="chipset" id="mW">${words().map(w => `<label class="chk en"><input type="checkbox" value="${w.id}"> ${esc(w.w)}</label>`).join('')}</div></fieldset>
     <div class="field"><label for="mM">Note</label><textarea class="input" id="mM" placeholder="What the teacher said, next test range, etc."></textarea></div>
-    <button class="btn sun">＋ Save</button>
-  </form>
-  <div class="grid" id="matList" style="margin-top:18px"></div>
+    <div class="form-actions"><button class="btn sun">Save <span aria-hidden="true">＋</span></button></div>
+  </form></section>
 
-  <div class="section-title"><h2>🆕 Make a new word list</h2></div>
-  <form class="card" id="setF">
+  <section class="sec" aria-labelledby="savedT">${secHead('savedT', '🗂 Saved materials')}<div class="grid g2 cards-list" id="matList"></div></section>
+
+  <section class="sec" aria-labelledby="newT">${secHead('newT', '🆕 Make a new word list')}
+  <form class="card form" id="setF">
     <p>One word per line, split with <b>|</b>. Meanings and example sentences make the quizzes better.</p>
-    <pre class="examp en" style="white-space:pre-wrap">word | meaning | (optional note) | example sentence (use ___ or the word itself)
+    <pre class="examp en" style="white-space:pre-wrap;margin:0">word | meaning | (optional note) | example sentence (use ___ or the word itself)
 brave | not afraid to do hard things | | The brave girl climbed the tall tree.
 gentle | soft and kind | | Be ___ with the baby kitten.</pre>
     <div class="grid g2"><div class="field"><label for="sT">Unit name</label><input class="input" id="sT" required placeholder="e.g. Unit 5 Vocabulary"></div><div class="field"><label for="sD">Date</label><input class="input" id="sD" type="date" value="${today()}"></div></div>
-    <div class="field"><label for="sL">Word list</label><textarea class="input en" id="sL" style="min-height:180px" required></textarea></div>
+    <div class="field"><label for="sL">Word list</label><textarea class="input en" id="sL" style="min-height:160px" required></textarea></div>
     <div id="sPrev"></div>
-    <div class="row"><button type="button" class="btn" id="sPv">Preview</button><button class="btn sun">＋ Make unit</button></div>
-  </form>
+    <div class="form-actions"><button type="button" class="btn" id="sPv">Preview</button><button class="btn sun">Make unit <span aria-hidden="true">＋</span></button></div>
+  </form></section>
 
-  <div class="section-title"><h2>🖼️ Change a word picture</h2></div>
-  <form class="card" id="picF"><p class="muted">Upload your own picture or photo to use instead of the moving picture. (current unit)</p>
+  <section class="sec" aria-labelledby="picT">${secHead('picT', '🖼️ Change a word picture')}
+  <form class="card form" id="picF"><p class="muted">Use your own picture or photo instead of the moving picture (current unit).</p>
     <div class="grid g2"><div class="field"><label for="pW">Word</label><select class="input en" id="pW">${words().map(w => `<option value="${w.id}">${esc(w.w)}</option>`).join('')}</select></div>
     <div class="field"><label for="pF">Picture file</label><input class="input" id="pF" type="file" accept="image/*" required></div></div>
-    <div class="row"><button class="btn sun">Change picture</button><button type="button" class="btn" id="pReset">Use original picture</button></div></form>`;
+    <div class="form-actions"><button type="button" class="btn" id="pReset">Use original picture</button><button class="btn sun">Change picture</button></div></form></section>`;
 
   $$('[data-use]', el).forEach(b => b.onclick = () => { S.active = b.dataset.use; save(); toast('Unit changed'); route(); });
   $$('[data-delset]', el).forEach(b => b.onclick = () => { if (!confirm('Delete this unit? Its words and records will be gone.')) return; S.sets = S.sets.filter(x => x.id !== b.dataset.delset); if (S.active === b.dataset.delset) S.active = S.sets[0].id; save(); route(); });
 
   const paintMats = async () => {
     const box = $('#matList'); if (!box) return;
-    box.innerHTML = S.materials.map(m => `<article class="card"><div class="row" style="justify-content:space-between"><h3>${esc(m.title)}</h3><span class="tag sky">${esc(m.kind)}</span></div>
+    box.innerHTML = S.materials.map(m => `<article class="card item-card"><div class="ic-head"><h3>${esc(m.title)}</h3><span class="sp"></span><span class="tag sky">${esc(m.kind)}</span></div>
       <p class="muted">${esc(m.date)}${m.score ? ' · Score ' + esc(m.score) : ''}${m.missed && m.missed.length ? ' · Missed ' + m.missed.map(esc).join(', ') : ''}</p>${m.memo ? `<p>${esc(m.memo)}</p>` : ''}
-      <div class="photo-grid" data-mid="${m.id}"></div>${m.id !== 'm-seed' ? `<div class="row" style="margin-top:10px"><button class="btn sm" data-delm="${m.id}">Delete</button></div>` : ''}</article>`).join('');
-    for (const m of S.materials) { const g = $(`[data-mid="${m.id}"]`, box); for (let i = 0; i < (m.photos || 0); i++) { const u = await idb.get(`mat:${m.id}:${i}`).catch(() => null); if (u) { const im = new Image(); im.src = u; im.alt = m.title + ' photo'; im.onclick = () => lightbox(u); g.append(im); } } }
+      <div class="photo-grid" data-mid="${m.id}"></div>${m.id !== 'm-seed' ? `<div class="ic-foot"><span class="sp"></span><button class="btn sm" data-delm="${m.id}">Delete</button></div>` : ''}</article>`).join('');
+    for (const m of S.materials) { const g = $(`[data-mid="${m.id}"]`, box); for (let i = 0; i < (m.photos || 0); i++) { const u = await idb.get(`mat:${m.id}:${i}`).catch(() => null); if (u) { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'thumb'; bt.setAttribute('aria-label', `${m.title} photo ${i + 1}, open large`); bt.innerHTML = `<img src="${u}" alt="">`; bt.onclick = () => openDialog(esc(m.title), `<img class="big-photo" src="${u}" alt="${esc(m.title)} photo ${i + 1}">`, 'picdlg'); g.append(bt); } } }
     $$('[data-delm]', box).forEach(b => b.onclick = async () => { if (!confirm('Delete this item?')) return; const m = S.materials.find(x => x.id === b.dataset.delm); for (let i = 0; i < (m.photos || 0); i++) await idb.del(`mat:${m.id}:${i}`); S.materials = S.materials.filter(x => x !== m); save(); paintMats(); });
   };
   paintMats();
@@ -591,48 +595,59 @@ function lightbox(src) { const d = document.createElement('div'); d.className = 
 V.record = (el) => {
   const ws = words(); const days = new Set(S.days);
   const cal = []; const d = new Date(); d.setDate(d.getDate() - 27);
-  for (let i = 0; i < 28; i++) { const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; cal.push([k, d.getDate(), days.has(k)]); d.setDate(d.getDate() + 1); }
+  for (let i = 0; i < 28; i++) { const k = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; cal.push([k, d.getDate(), days.has(k), d.toLocaleDateString('en-US', { weekday: 'short' })]); d.setDate(d.getDate() + 1); }
   const MN = { today: "Today's 10", meaning: 'Meaning', blank: 'Blank', picture: 'Picture', spell: 'Spelling', weak: 'Review' };
-  el.innerHTML = `<h1>My Progress</h1>
-  <div class="grid g3"><div class="card sun"><div class="muted">Study streak</div><div class="stat">🔥 ${streak()} days</div></div><div class="card"><div class="muted">Quizzes played</div><div class="stat">${S.log.length}</div></div><div class="card"><div class="muted">Stars collected</div><div class="stat">⭐ ${S.stars}</div></div></div>
-  ${set().sheetResult ? `<div class="section-title"><h2>📄 Worksheet results (${esc(set().date)})</h2></div>
-  <table class="t"><thead><tr><th scope="col">Part</th><th scope="col">Result</th><th scope="col">Note</th></tr></thead><tbody>${set().sheetResult.summary.map(x => `<tr><td>${esc(x[0])}</td><td><b>${esc(x[1])}</b></td><td>${esc(x[2])}</td></tr>`).join('')}</tbody></table>` : ''}
-  <div class="section-title"><h2>Last 4 weeks</h2></div>
-  <div class="card"><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px">${cal.map(c => `<div title="${c[0]}" style="aspect-ratio:1;border-radius:12px;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--f-kr);background:${c[2] ? 'var(--mint)' : 'var(--paper-2)'};color:${c[2] ? '#fff' : 'inherit'}">${c[2] ? '🌱' : c[1]}</div>`).join('')}</div></div>
-  <div class="section-title"><h2>How often I get each word right</h2></div>
-  <div class="card"><table class="t" style="border:0"><tbody>${ws.map(w => { const s = st(w.id); const tot = s.right + s.wrong; const p = tot ? Math.round(s.right / tot * 100) : 0; return `<tr><td class="en" style="width:30%"><a href="#/cards/${w.id}">${esc(w.w)}</a> ${weak(w.id) ? '<span class="tag coral">Review</span>' : ''}</td><td><div class="bar"><i style="width:${p}%;background:${p >= 80 ? 'var(--mint)' : p >= 50 ? 'var(--sun)' : 'var(--coral)'}"></i></div></td><td style="width:90px;text-align:right">${tot ? p + '%' : '—'} <small class="muted">(${tot})</small></td></tr>`; }).join('')}</tbody></table></div>
-  <div class="section-title"><h2>Quiz history</h2></div>
-  ${S.log.length ? `<table class="t"><thead><tr><th>Date</th><th>Quiz</th><th>Score</th><th>Missed words</th></tr></thead><tbody>${S.log.slice(0, 40).map(l => `<tr><td>${esc(l.d)}</td><td>${MN[l.mode] || esc(l.mode)}</td><td><b>${l.score}/${l.total}</b></td><td class="en">${(l.missed || []).map(esc).join(', ')}</td></tr>`).join('')}</tbody></table>` : '<div class="card">No quizzes yet. <a href="#/quiz">Go to quizzes</a></div>'}`;
+  const r = set().sheetResult;
+  el.innerHTML = `${pageHead('My Progress', `${esc(set().title)} · ${ws.length} words`, '<a class="btn sun" href="#/quiz/today">Play today\'s 10 <span aria-hidden="true">▶</span></a>')}
+  <div class="grid g3 stats">
+    <div class="card sun"><p class="muted">Study streak</p><p class="stat"><span aria-hidden="true">🔥</span> ${streak()} <small>days</small></p></div>
+    <div class="card"><p class="muted">Quizzes played</p><p class="stat">${S.log.length}</p></div>
+    <div class="card"><p class="muted">Stars collected</p><p class="stat"><span aria-hidden="true">⭐</span> ${S.stars}</p></div></div>
+  <div class="grid g2 two-sec">
+    <section class="card sec-card" aria-labelledby="calT"><h2 id="calT" class="h3">📅 Last 4 weeks</h2>
+      <div class="cal" role="list">${cal.slice(0, 7).map(c => `<span class="cal-h" aria-hidden="true">${c[3].slice(0, 2)}</span>`).join('')}${cal.map(c => `<span role="listitem" class="cal-d ${c[2] ? 'on' : ''}" aria-label="${c[0]}${c[2] ? ', studied' : ''}">${c[2] ? '🌱' : c[1]}</span>`).join('')}</div></section>
+    ${r ? `<section class="card sec-card" aria-labelledby="wsT2"><h2 id="wsT2" class="h3">📄 Worksheet results <span class="muted" style="font-size:.8em">${esc(set().date)}</span></h2>
+      <ul class="res-list">${r.summary.map(x => `<li><div class="row between"><b>${esc(x[0])}</b><span class="tag">${esc(x[1])}</span></div><p class="muted">${esc(x[2])}</p></li>`).join('')}</ul></section>` : ''}
+  </div>
+  <section class="sec" aria-labelledby="accT">${secHead('accT', '🎯 How often I get each word right')}
+  <div class="card"><ul class="acc-list">${ws.map(w => { const s = st(w.id); const tot = s.right + s.wrong; const pc = tot ? Math.round(s.right / tot * 100) : 0; return `<li><a class="wordlink en" href="#/cards/${w.id}">${esc(w.w)}</a><span class="slot">${weak(w.id) ? '<span class="tag coral">Review</span>' : ''}</span><div class="bar" role="img" aria-label="${tot ? pc + ' percent right' : 'not tried yet'}"><i style="width:${pc}%;background:${pc >= 80 ? 'var(--mint)' : pc >= 50 ? 'var(--sun)' : 'var(--coral)'}"></i></div><span class="pc">${tot ? pc + '%' : '—'}</span></li>`; }).join('')}</ul></div></section>
+  <section class="sec" aria-labelledby="histT">${secHead('histT', '🕘 Quiz history')}
+  ${S.log.length ? `<table class="t"><thead><tr><th scope="col">Date</th><th scope="col">Quiz</th><th scope="col">Score</th><th scope="col">Missed words</th></tr></thead><tbody>${S.log.slice(0, 40).map(l => `<tr><td>${esc(l.d)}</td><td>${MN[l.mode] || esc(l.mode)}</td><td><b>${l.score}/${l.total}</b></td><td class="en">${(l.missed || []).map(esc).join(', ')}</td></tr>`).join('')}</tbody></table>` : '<div class="card empty-row">No quizzes yet. <a href="#/quiz">Go to quizzes</a></div>'}</section>`;
 };
 
 /* ================= 설정 ================= */
 V.settings = (el) => {
   const s = S.settings;
-  const seg = (key, opts) => `<div class="row" role="group">${opts.map(([v, t]) => `<button class="btn sm ${String(s[key]) === String(v) ? 'sun' : ''}" data-k="${key}" data-v="${v}">${t}</button>`).join('')}</div>`;
+  const seg = (key, opts, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, t]) => `<button type="button" class="${String(s[key]) === String(v) ? 'on' : ''}" aria-pressed="${String(s[key]) === String(v)}" data-k="${key}" data-v="${v}">${t}</button>`).join('')}</div>`;
+  const row = (title, desc, control) => `<div class="set-row"><div class="sr-t"><p class="sr-title">${title}</p>${desc ? `<p class="muted">${desc}</p>` : ''}</div><div class="sr-c">${control}</div></div>`;
   const dev = window.DEV_SESSION || {};
-  el.innerHTML = `<h1>Settings</h1>
-  <div class="grid g2">
-    <div class="card"><div class="field"><label for="nm">Name</label><input class="input" id="nm" value="${esc(S.name)}"></div></div>
-    <div class="card"><h2 class="h3">Screen</h2>${seg('theme', [['day', '☀️ Day'], ['night', '🌙 Night']])}</div>
-    <div class="card"><h2 class="h3">Text size</h2>${seg('size', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large'], ['xl', 'Extra large']])}</div>
-    <div class="card"><h2 class="h3">Moving pictures</h2>${seg('motion', [['on', 'Move'], ['off', 'Stop']])}</div>
-    <div class="card"><h2 class="h3">Reading speed</h2>${seg('rate', [[0.6, 'Slow'], [0.85, 'Normal'], [1, 'Fast']])}<button class="btn sm sky" style="margin-top:10px" data-say="The little mouse will creep quietly past the sleeping cat.">🔊 Try it</button></div>
-    <div class="card"><h2 class="h3">Picture hints</h2>${seg('picFirst', [[false, 'Tap to show'], [true, 'Always show']])}</div>
-    <div class="card"><h2 class="h3">Korean help</h2><p class="muted">Show Korean meanings under words (for parents)</p>${seg('korean', [[false, 'Off'], [true, 'On']])}</div>
+  el.innerHTML = `${pageHead('Settings', 'Changes are saved right away in this browser.')}
+  <div class="grid g2 two-sec">
+    <section class="card sec-card" aria-labelledby="stMe"><h2 id="stMe" class="h3">🙂 Me</h2>
+      ${row('<label for="nm">Name</label>', 'Shown on the home screen.', `<input class="input" id="nm" value="${esc(S.name)}">`)}
+      ${row('Korean help', 'Show Korean meanings (for parents).', seg('korean', [[false, 'Off'], [true, 'On']], 'Korean help'))}
+      ${row('Reading speed', '', seg('rate', [[0.6, 'Slow'], [0.85, 'Normal'], [1, 'Fast']], 'Reading speed') + sayBtn('The little mouse will creep quietly past the sleeping cat.', 'Try the reading speed'))}
+    </section>
+    <section class="card sec-card" aria-labelledby="stView"><h2 id="stView" class="h3">🎨 Screen</h2>
+      ${row('Theme', '', seg('theme', [['day', '☀️ Day'], ['night', '🌙 Night']], 'Theme'))}
+      ${row('Text size', '', seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']], 'Text size'))}
+      ${row('Moving pictures', '', seg('motion', [['on', 'Move'], ['off', 'Stop']], 'Moving pictures'))}
+      ${row('Picture hints', '', seg('picFirst', [[false, 'Tap to show'], [true, 'Always']], 'Picture hints'))}
+    </section>
   </div>
-  <div class="section-title"><h2>💾 Backup</h2></div>
-  <div class="card"><p class="muted">Records are saved in this browser only. To move them between iPad and PC, export a file and import it on the other device. (Photos are not included.)</p>
-    <div class="row"><button class="btn sun" id="exp">⬇️ Export</button><label class="btn">⬆️ Import<input type="file" id="imp" accept="application/json" hidden></label><button class="btn coral" id="rst">Start over</button></div></div>
-  <div class="section-title"><h2>🛠 Project</h2></div>
-  <div class="card"><table class="t settings-proj" style="border:0"><tbody>
-    <tr><th scope="row" style="width:34%">Session name</th><td><input class="input" lang="ko" id="devName" value="${esc(S.devName || dev.name || '')}" aria-label="Session name"></td></tr>
-    <tr><th scope="row">Session link</th><td><a href="${esc(dev.url || '')}" target="_blank" rel="noopener" style="word-break:break-all">${esc(dev.url || '')}</a> <button class="btn sm" id="copyDev">📋 Copy</button></td></tr>
-    <tr><th scope="row">Source</th><td><a href="${esc(dev.repo || '')}" target="_blank" rel="noopener">${esc(dev.repo || '')}</a></td></tr>
-    <tr><th scope="row">Started</th><td>${esc(dev.date || '')}</td></tr>
-  </tbody></table></div>
-  <div class="section-title"><h2>📝 Version history</h2></div>
-  <table class="t"><thead><tr><th>Version</th><th>Date</th><th>What changed</th></tr></thead><tbody>${window.VERSIONS.map(v => `<tr><td>v${v[0]}</td><td>${v[1]}</td><td>${esc(v[2])}</td></tr>`).join('')}</tbody></table>
-  <p class="muted" style="margin-top:14px">Design system: Malang v1 — cream paper, 5 crayon colors, sticker buttons, Fredoka · Andika</p>`;
+  <section class="sec" aria-labelledby="stBk">${secHead('stBk', '💾 Backup')}
+    <div class="card sec-card">${row('Move or back up records', 'Records stay in this browser. Export a file and import it on the other device (photos not included).', `<div class="row"><button class="btn sun" id="exp"><span aria-hidden="true">⬇️</span> Export</button><label class="btn"><span aria-hidden="true">⬆️</span> Import<input type="file" id="imp" accept="application/json" class="sr"></label></div>`)}
+    ${row('Start over', 'Erase all records on this device.', '<button class="btn coral" id="rst">Start over</button>')}</div></section>
+  <section class="sec" aria-labelledby="stPj">${secHead('stPj', '🛠 Project')}
+    <div class="card sec-card">
+      ${row('<label for="devName">Session name</label>', '', `<input class="input" lang="ko" id="devName" value="${esc(S.devName || dev.name || '')}">`)}
+      ${row('Session link', `<a href="${esc(dev.url || '')}" target="_blank" rel="noopener" class="brk">${esc(dev.url || '')}</a>`, '<button class="btn sm" id="copyDev"><span aria-hidden="true">📋</span> Copy</button>')}
+      ${row('Source', `<a href="${esc(dev.repo || '')}" target="_blank" rel="noopener" class="brk">${esc(dev.repo || '')}</a>`, '')}
+      ${row('Started', esc(dev.date || ''), '')}
+    </div></section>
+  <section class="sec" aria-labelledby="stVer">${secHead('stVer', '📝 Version history')}
+    <div class="card"><ol class="ver-list">${window.VERSIONS.map(v => `<li><div class="vl-h"><b>v${v[0]}</b><span class="muted">${v[1]}</span></div><p>${esc(v[2])}</p></li>`).join('')}</ol></div>
+    <p class="muted foot-note">Design system: Malang v1.4 — cream paper, 5 crayon colors, sticker buttons, Fredoka · Andika</p></section>`;
   $('#nm').onchange = e => { S.name = e.target.value.trim() || 'Charles'; save(); toast('Name changed'); paintTop(); };
   $('#devName').onchange = e => { S.devName = e.target.value.trim(); save(); toast('Saved'); };
   $('#copyDev').onclick = async () => { try { await navigator.clipboard.writeText(dev.url); toast('Link copied'); } catch (er) { toast(dev.url); } };

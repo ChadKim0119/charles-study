@@ -175,9 +175,10 @@ window.PAIRS = [
         ['Let\'s ___ inside the little hole.','peer'],['He was ___ on winning the race.','intent']] }
 ];
 
-window.APP_VERSION = '1.3.0';
+window.APP_VERSION = '1.4.0';
 window.DEV_SESSION = { name:'철수의 Study Webpage 제작', url:'https://claude.ai/code/session_012dHuLUBynfJfgr5qKdR8KW', repo:'https://github.com/ChadKim0119/charles-study', date:'2026-12-02' };
 window.VERSIONS = [
+  ['1.4.0','2026-12-03','List screens polished: Review, Add Materials, My Progress and Settings share one page pattern (title + main action, sections, equal-height cards with actions at the bottom, settings rows with segmented controls)'],
   ['1.3.0','2026-12-02','Layout polish: every learning screen follows the same flow (where am I → what to do → work area → action bar). Next is always bottom-right, results appear in the action bar, equal-height columns, even spacing, inline sound buttons'],
   ['1.2.0','2026-12-02','Renamed to Charles Study. Home, Word Cards, Quiz, Tricky Pairs and Sentences fit on one screen (iPad + PC). How to write is folded by default. WCAG 2.2 AA check: contrast, focus, target size, pause animation, reflow'],
   ['1.1.0','2026-12-02','All words and sentences in English (Korean help optional in Settings), project session info in Settings'],
