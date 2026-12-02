@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko" data-theme="day" data-size="m">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>철수의 공부방</title>
+<meta name="description" content="학교에서 가져온 시험지·학습지로 단어카드, 퀴즈, 문장 쓰기를 연습하는 철수의 공부방">
+<meta name="theme-color" content="#FFC93C">
+<meta property="og:title" content="철수의 공부방">
+<meta property="og:description" content="단어카드 · 그림 힌트 · 퀴즈 · 문장 쓰기 · 오답노트">
+<meta property="og:type" content="website">
+<meta property="og:image" content="og.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="철수 공부방">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css?v=1.0.0">
+<script>
+  try{const s=JSON.parse(localStorage.getItem('chulsu-study')||'{}').settings||{};
+    if(s.theme)document.documentElement.dataset.theme=s.theme; if(s.size)document.documentElement.dataset.size=s.size; if(s.motion)document.documentElement.dataset.motion=s.motion;}catch(e){}
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="tori" viewBox="0 0 120 120">
+    <ellipse cx="60" cy="112" rx="30" ry="5" fill="#2B2340" opacity=".15"/>
+    <path d="M24 58c0 30 16 50 36 50s36-20 36-50z" fill="#E9A15B" stroke="#2B2340" stroke-width="4"/>
+    <path d="M18 56c0-20 19-34 42-34s42 14 42 34c0 4-3 6-7 6H25c-4 0-7-2-7-6z" fill="#8A5A2B" stroke="#2B2340" stroke-width="4"/>
+    <path d="M30 44l8-6M46 36l7-5M64 34l8-4M82 40l7-4" stroke="#6B4320" stroke-width="3" stroke-linecap="round"/>
+    <path d="M60 22c0-8 4-13 10-15" stroke="#2B2340" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <path d="M68 9c6-4 14-3 18 2-6 4-13 4-18-2z" fill="#2FC58E" stroke="#2B2340" stroke-width="3"/>
+    <circle cx="46" cy="76" r="5" fill="#2B2340"/><circle cx="74" cy="76" r="5" fill="#2B2340"/>
+    <circle cx="48" cy="74" r="1.6" fill="#fff"/><circle cx="76" cy="74" r="1.6" fill="#fff"/>
+    <ellipse cx="38" cy="86" rx="6" ry="4" fill="#FF8F8F" opacity=".7"/><ellipse cx="82" cy="86" rx="6" ry="4" fill="#FF8F8F" opacity=".7"/>
+    <path d="M52 88q8 7 16 0" stroke="#2B2340" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </symbol>
+</svg>
+<div class="app">
+  <aside class="side" aria-label="메뉴">
+    <a class="brand" href="#/home"><svg><use href="#tori"/></svg><span>철수의 공부방</span></a>
+    <nav class="nav" id="sideNav"></nav>
+    <div class="spacer"></div>
+    <p class="muted" style="font-size:.8em;padding:0 8px" id="verLabel"></p>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <span class="title" id="pageTitle">철수의 공부방</span>
+      <span class="chip" title="모은 별"><span aria-hidden="true">⭐</span><span id="starCount">0</span></span>
+      <span class="chip" title="연속 공부한 날"><span aria-hidden="true">🔥</span><span id="streakCount">0</span>일</span>
+      <button class="iconbtn" id="themeBtn" aria-label="밝게/어둡게 바꾸기">🌙</button>
+      <button class="iconbtn" id="linkBtn" aria-label="이 화면 링크 복사">🔗</button>
+      <button class="iconbtn" id="setBtn" aria-label="설정 열기">⚙️</button>
+    </header>
+    <main class="view" id="view" tabindex="-1"></main>
+  </div>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="아래 메뉴"></nav>
+<div aria-live="polite" class="sr" id="live"></div>
+<script src="data.js?v=1.0.0"></script>
+<script src="app.js?v=1.0.0"></script>
+</body>
+</html>
