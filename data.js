@@ -1,9 +1,9 @@
-/* 철수의 공부방 — 기본 학습 데이터 (학교 학습지: Vocabulary Study Guide) */
+/* Charles's Study Room — learning data (school worksheet: Vocabulary Study Guide) */
 window.SEED_SET = {
   id: 'vocab-2026-12-a',
   title: 'Vocabulary Study Guide',
   date: '2026-12-02',
-  source: '학교 학습지 · Section 1 뜻 맞추기 / 2 빈칸 / 3 문장 만들기',
+  source: 'School worksheet · Section 1 Match / 2 Blanks / 3 Sentences',
   words: [
     { id:'assure', w:'assure', pos:'verb', def:'to tell someone that everything will be okay', ko:'안심시키다, (걱정 말라고) 장담하다',
       sheet:'"I ___ you that the dog is friendly," said Mom.',
@@ -16,7 +16,7 @@ window.SEED_SET = {
       more:['My brother made a ___ out of boxes and tape to feed the fish.','The inventor showed us a strange ___ that could peel bananas.'],
       clue:['machine','gadget','built','made','funny','silly','strange','gears','tape','boxes'],
       ex:'I made a funny contraption out of straws and tape that rolls a marble into a cup.',
-      forms:['contraption','contraptions'], spellNote:'끝을 -tion 까지 꼭 쓰기 (contrap-tion)' },
+      forms:['contraption','contraptions'], spellNote:'Spell the ending -tion all the way: contrap-tion' },
     { id:'cover', w:'cover', pos:'verb', def:'to put something over something else', ko:'덮다, 씌우다',
       sheet:'Let\'s ___ the sleeping baby with a soft blanket.',
       more:['Please ___ the bowl so the flies can\'t get in.','Snow began to ___ the whole playground.'],
@@ -52,13 +52,13 @@ window.SEED_SET = {
       more:['Mia was ___ on finishing her puzzle before dinner.','The goalie had an ___ look as the ball came closer.'],
       clue:['focus','stare','watched','finish','didn\'t hear','careful','mind'],
       ex:'My brother was so intent on his Lego tower that he didn\'t hear Mom call him.',
-      forms:['intent','intently'], spellNote:'시험에서는 형용사: an intent stare (집중한 눈빛)' },
+      forms:['intent','intently'], spellNote:'Here it describes a noun: an intent stare (a very focused look)' },
     { id:'peer', w:'peer', pos:'verb', def:'to look at something very closely', ko:'자세히 들여다보다',
       sheet:'I had to ___ through the fog to read the sign.',
       more:['Let\'s ___ into the box to see what is inside.','Grandma had to ___ at the tiny letters on the label.'],
       clue:['closely','look','tiny','see','find','into','through'],
       ex:'I peered closely into the fish tank to find the tiny shrimp hiding in the plants.',
-      forms:['peer','peers','peered','peering'], spellNote:'여기서는 동사 “자세히 보다” (명사 ‘또래’ 뜻과 구분)' },
+      forms:['peer','peers','peered','peering'], spellNote:'Here it is an action word: to look closely (not “a friend your age”)' },
     { id:'precise', w:'precise', pos:'adjective', def:'very careful and correct', ko:'꼼꼼하고 정확한, 정밀한',
       sheet:'The scientist was very ___ and measured every drop with great care.',
       more:['A builder must be ___ when cutting the wood.','The map gave us ___ directions to the treasure.'],
@@ -100,7 +100,7 @@ window.SEED_SET = {
       more:['She wore a ___ dress to the party.','The ___ stars looked like tiny lights in the sky.'],
       clue:['shine','shining','light','sun','sparkle','glow','water','soft'],
       ex:'The shimmering water in the pool sparkled like diamonds in the sun.',
-      forms:['shimmering','shimmer','shimmers','shimmered'], spellNote:'shimmer + ing 까지 한 단어로' },
+      forms:['shimmering','shimmer','shimmers','shimmered'], spellNote:'Write it as one word: shimmer + ing' },
     { id:'slather', w:'slather', pos:'verb', def:'to spread something on thickly', ko:'듬뿍 (두껍게) 바르다',
       sheet:'Dad likes to ___ butter on his warm toast.',
       more:['Don\'t ___ too much glue on the paper!','Mom told me to ___ sunscreen on my arms.'],
@@ -126,106 +126,108 @@ window.SEED_SET = {
       ex:'Our science project was a success because we finished it and everyone loved it.',
       forms:['success','successful','successes'] }
   ],
-  // Section 3 문장 만들기 순서 (학습지 그대로)
+  // Section 3 Making Sentences order (same as worksheet)
   sentenceOrder:['contraption','honor','creep','glide','exactly','cover','slather','replica','rumble','respond','success','rare','relay','intent','slither','assure','peer','precise','splatter','shimmering'],
-  // 학습지 채점 결과 → 처음부터 복습 단어로 표시
+  // Worksheet results → start as review words
   sheetResult: {
-    wrong:['precise','exactly'],          // Section 1 16·20번 서로 바꿔 씀
-    star:['precise','peer','intent','splatter'], // Section 2 ★ 표시
-    unchecked:['glide','cover'],          // Section 2 채점 안 됨
+    wrong:['precise','exactly'],          // Section 1 #16 and #20 swapped
+    star:['precise','peer','intent','splatter'], // Section 2 starred
+    unchecked:['glide','cover'],          // Section 2 not checked
     spelling:['contraption','shimmering'],
     summary:[
-      ['Section 1 뜻 맞추기','18 / 20','16·20번 precise ↔ exactly 를 서로 바꿔 씀'],
-      ['Section 2 빈칸 채우기','20개 모두 알맞은 단어','★ 4개 (precise · peer · intent · splatter), 미채점 2개 (glide · cover)'],
-      ['Section 3 문장 만들기','0 / 20','아직 쓰지 않음 — 이 사이트 “문장 쓰기”에서 연습']
+      ['Section 1 Match the Meaning','18 / 20','#16 and #20: precise and exactly were swapped'],
+      ['Section 2 Fill in the Blank','All 20 words fit','4 starred (precise · peer · intent · splatter), 2 not checked (glide · cover)'],
+      ['Section 3 Making Sentences','0 / 20','Not written yet — practice in “Sentences”']
     ]
   }
 };
 
-/* 헷갈리는 단어 짝 */
+/* Tricky pairs */
 window.PAIRS = [
-  { id:'precise-exactly', title:'precise 와 exactly', words:['precise','exactly'], hot:true,
-    tip:[['precise','형용사','사람·솜씨가 꼼꼼하고 정확한','a very precise scientist'],
-         ['exactly','부사 (-ly)','결과가 딱 맞게','fit exactly in the spot']],
-    trick:'“누가 꼼꼼해?” → precise  /  “딱 맞았어!” → exactly. -ly 로 끝나면 어떻게 됐는지를 꾸며요.',
+  { id:'precise-exactly', title:'precise vs exactly', words:['precise','exactly'], hot:true,
+    tip:[['precise','adjective','describes a person or work that is very careful and correct','a very precise scientist'],
+         ['exactly','adverb (-ly)','tells how something happened: just right','fit exactly in the spot']],
+    trick:'“Who is careful?” → precise.  “It fit just right!” → exactly. Words ending in -ly tell HOW something happens.',
     qs:[['The puzzle piece fit ___ in the hole.','exactly'],['The scientist was very ___ with every drop.','precise'],
         ['Lunch starts at ___ 12 o\'clock.','exactly'],['A doctor must be ___ when giving medicine.','precise'],
         ['My drawing is ___ the same as yours!','exactly'],['Use a ruler to make ___ lines.','precise']] },
   { id:'sl-words', title:'slither · slather · splatter', words:['slither','slather','splatter'],
-    tip:[['slither','동사','뱀처럼 스르르 미끄러지다','the snake slithered'],
-         ['slather','동사','두껍게 듬뿍 바르다','slather butter on toast'],
-         ['splatter','동사','작은 방울로 튀다','paint splattered']],
-    trick:'sli-ther 🐍 뱀  ·  sla-ther 🧈 버터  ·  spla-tter 🎨 물감 방울',
+    tip:[['slither','verb','slide along the ground like a snake','the snake slithered'],
+         ['slather','verb','spread something on thickly','slather butter on toast'],
+         ['splatter','verb','splash in little drops','paint splattered']],
+    trick:'sli-ther 🐍 snake  ·  sla-ther 🧈 butter  ·  spla-tter 🎨 paint drops',
     qs:[['The snake will ___ into the grass.','slither'],['I like to ___ peanut butter on my bread.','slather'],
         ['Rain began to ___ on the car window.','splatter'],['Don\'t ___ so much lotion on your face!','slather'],
         ['A worm can ___ under a rock.','slither'],['The mud will ___ when the truck drives by.','splatter']] },
-  { id:'moving', title:'creep · glide · slither (움직이는 말)', words:['creep','glide','slither'],
-    tip:[['creep','동사','몸을 낮추고 조용히 살금살금','creep past the cat'],
-         ['glide','동사','부드럽게 미끄러지듯','glide across the ice'],
-         ['slither','동사','배를 땅에 대고 뱀처럼','slither across the sand']],
-    trick:'조용히 숨어서 → creep 🐭  ·  매끄럽게 → glide ⛸️  ·  뱀처럼 → slither 🐍',
+  { id:'moving', title:'creep · glide · slither (moving words)', words:['creep','glide','slither'],
+    tip:[['creep','verb','move slowly and quietly, body low','creep past the cat'],
+         ['glide','verb','move smoothly and easily','glide across the ice'],
+         ['slither','verb','slide on your belly like a snake','slither across the sand']],
+    trick:'sneaky and quiet → creep 🐭  ·  smooth → glide ⛸️  ·  like a snake → slither 🐍',
     qs:[['The skater can ___ on the ice.','glide'],['The fox will ___ up to the chickens.','creep'],
         ['The snake began to ___ away.','slither'],['The bird can ___ without flapping.','glide'],
         ['We ___ past the sleeping baby.','creep']] },
-  { id:'two-meanings', title:'peer · intent (이번 뜻 꼭 기억!)', words:['peer','intent'],
-    tip:[['peer','동사','자세히 들여다보다','peer through the fog'],
-         ['intent','형용사','집중한, 열중한','an intent stare']],
-    trick:'peer 는 “눈을 가늘게 뜨고 보기” 👀, intent 는 “딴생각 없이 집중” 🎯',
+  { id:'two-meanings', title:'peer · intent (remember THIS meaning!)', words:['peer','intent'],
+    tip:[['peer','verb','look at something very closely','peer through the fog'],
+         ['intent','adjective','with your mind set on something','an intent stare']],
+    trick:'peer = squint and look closely 👀  ·  intent = totally focused 🎯',
     qs:[['I had to ___ through the dirty window.','peer'],['The cat had an ___ look on its face.','intent'],
         ['Let\'s ___ inside the little hole.','peer'],['He was ___ on winning the race.','intent']] }
 ];
 
-window.APP_VERSION = '1.0.0';
+window.APP_VERSION = '1.1.0';
+window.DEV_SESSION = { name:'철수의 Study Webpage 제작', url:'https://claude.ai/code/session_012dHuLUBynfJfgr5qKdR8KW', repo:'https://github.com/ChadKim0119/charles-study', date:'2026-12-02' };
 window.VERSIONS = [
-  ['1.0.0','2026-12-02','첫 공개 — Vocabulary Study Guide 20단어, 단어카드·퀴즈 3종·헷갈리는 짝·문장 쓰기·오답노트·자료 넣기·학습 기록']
+  ['1.1.0','2026-12-02','All words and sentences in English (Korean help optional in Settings), project session info in Settings'],
+  ['1.0.0','2026-12-02','First release — Vocabulary Study Guide 20 words, word cards, quizzes, tricky pairs, sentences, review, materials, progress']
 ];
 
-/* 단어별 그림 장면 (움직이는 그림 힌트)
-   bg: 배경 / items: e=이모지, t=말풍선, k=도형 / x,y=중심 위치(%) / s=크기(화면 폭 %) / a=움직임 / d=지연(s) / dur=길이(s) / f=필터 / fl=좌우반전 */
+/* Moving picture scenes per word
+   bg: background / items: e=emoji, t=speech bubble, k=shape / x,y=center % / s=size (% of width) / a=animation / d=delay s / dur=length s / f=filter / fl=flip */
 window.SCENES = {
-  assure:{bg:'room',cap:'엄마가 “괜찮아, 착한 강아지야” 하고 안심시켜요',items:[
+  assure:{bg:'room',cap:'Mom tells the scared boy the dog is friendly',items:[
     {e:'🧒',x:26,y:62,s:15,a:'tremble'},{e:'🐕',x:52,y:72,s:14,a:'wag'},{e:'👩',x:76,y:58,s:18},
     {t:"It's okay! 💛",x:70,y:22,s:4.2,a:'pop',d:.6},{e:'💗',x:36,y:40,s:6,a:'floatUp',d:1.6}]},
-  contraption:{bg:'workshop',cap:'톱니·밧줄·양동이로 만든 우스꽝스러운 기계',items:[
+  contraption:{bg:'workshop',cap:'A silly machine made of gears, a rope and a bucket',items:[
     {e:'⚙️',x:30,y:36,s:16,a:'spin'},{e:'⚙️',x:44,y:52,s:11,a:'spinR'},{e:'⚙️',x:22,y:60,s:9,a:'spin'},
     {k:'rope',x:62,y:30},{e:'🪣',x:62,y:60,s:13,a:'swing'},{e:'👴',x:84,y:66,s:15,a:'bob'},{e:'💡',x:84,y:30,s:7,a:'pop',d:1}]},
-  cover:{bg:'night-room',cap:'잠든 아기 위에 담요를 덮어요',items:[
+  cover:{bg:'night-room',cap:'A soft blanket goes over the sleeping baby',items:[
     {e:'👶',x:50,y:46,s:17},{e:'💤',x:64,y:34,s:7,a:'floatUp'},{k:'blanket',x:50,y:70,a:'coverDown'}]},
-  creep:{bg:'room',cap:'생쥐가 몸을 낮추고 잠든 고양이 옆을 살금살금',items:[
+  creep:{bg:'room',cap:'The mouse sneaks low and quiet past the sleeping cat',items:[
     {e:'🐈',x:58,y:62,s:20,fl:1},{e:'💤',x:72,y:38,s:7,a:'floatUp'},{e:'🐭',x:15,y:74,s:9,a:'creep',dur:6}]},
-  exactly:{bg:'table',cap:'마지막 퍼즐 조각이 빈자리에 딱 맞아요',items:[
+  exactly:{bg:'table',cap:'The last puzzle piece fits the empty spot just right',items:[
     {k:'board',x:50,y:52},{k:'slot',x:58,y:52},{e:'🧩',x:58,y:52,s:13,a:'fitIn',dur:3.2},{e:'✨',x:70,y:36,s:8,a:'popLate',dur:3.2}]},
-  glide:{bg:'ice',cap:'스케이터가 얼음 위를 미끄러지듯 부드럽게',items:[
+  glide:{bg:'ice',cap:'The skate moves smoothly across the ice',items:[
     {e:'⛸️',x:10,y:66,s:15,a:'glide',dur:5},{e:'🦢',x:90,y:34,s:10,a:'glideBack',dur:7}]},
-  honor:{bg:'street',cap:'마을 사람들이 용감한 소방관을 퍼레이드로 기려요',items:[
+  honor:{bg:'street',cap:'The town has a parade with medals for the brave firefighters',items:[
     {e:'🚒',x:30,y:68,s:22,a:'bob'},{e:'👩‍🚒',x:58,y:64,s:15},{e:'🧑‍🚒',x:74,y:66,s:15},{e:'🏅',x:58,y:44,s:7,a:'pop',d:.5},
     {e:'🎺',x:90,y:56,s:9,a:'wag'},{k:'confetti'}]},
-  intent:{bg:'room',cap:'고양이가 생쥐에게서 눈을 떼지 않고 집중해요',items:[
+  intent:{bg:'room',cap:'The cat keeps its eyes on the mouse and thinks of nothing else',items:[
     {e:'🐈',x:28,y:62,s:22,fl:1},{k:'focus',x:52,y:62},{e:'🐭',x:80,y:70,s:9,a:'wag'},{e:'👀',x:28,y:30,s:8,a:'pulse'}]},
-  peer:{bg:'fog',cap:'안개 속 표지판을 자세히 들여다봐요',items:[
+  peer:{bg:'fog',cap:'Looking very closely to read the sign in the fog',items:[
     {e:'🪧',x:70,y:58,s:20},{k:'fog'},{e:'🧐',x:24,y:58,s:18,a:'lean'},{e:'🔍',x:46,y:50,s:12,a:'scan'}]},
-  precise:{bg:'lab',cap:'과학자가 한 방울씩 아주 꼼꼼하게 재요',items:[
+  precise:{bg:'lab',cap:'The scientist measures one drop at a time, very carefully',items:[
     {e:'👩‍🔬',x:24,y:60,s:20},{e:'🧪',x:64,y:70,s:15},{e:'💧',x:64,y:28,s:6,a:'drip'},{e:'💧',x:64,y:28,s:6,a:'drip',d:1.2},{e:'📏',x:86,y:66,s:11}]},
-  rare:{bg:'garden',cap:'세잎클로버는 많지만 네잎클로버는 아주 드물어요',items:[
+  rare:{bg:'garden',cap:'Lots of three-leaf clovers, but a four-leaf clover is hard to find',items:[
     {e:'☘️',x:12,y:62,s:8},{e:'☘️',x:24,y:74,s:7},{e:'☘️',x:30,y:56,s:8},{e:'☘️',x:44,y:70,s:7},{e:'☘️',x:80,y:62,s:8},{e:'☘️',x:90,y:74,s:7},
     {e:'☘️',x:76,y:78,s:6},{e:'☘️',x:16,y:80,s:6},{k:'spot',x:62,y:60},{e:'🍀',x:62,y:60,s:14,a:'pulse'},{e:'✨',x:72,y:46,s:6,a:'twinkle'},{e:'🦋',x:30,y:26,s:7,a:'flutter'}]},
-  relay:{bg:'house',cap:'엄마 말을 아빠에게 전달해요: “저녁 준비됐어요!”',items:[
+  relay:{bg:'house',cap:'The boy passes Mom’s message on to Dad',items:[
     {e:'👩',x:12,y:62,s:14},{e:'🧒',x:46,y:66,s:13},{e:'👨',x:86,y:60,s:15},
     {e:'✉️',x:20,y:40,s:8,a:'relay',dur:4},{t:'Dinner is ready! 🍽️',x:66,y:22,s:3.6,a:'popLate',dur:4}]},
-  replica:{bg:'museum',cap:'진짜와 똑같이 만든 복제품 (아이들이 만져도 돼요)',items:[
+  replica:{bg:'museum',cap:'An exact copy of the real dinosaur that kids can touch',items:[
     {e:'🦕',x:28,y:48,s:22},{t:'REAL',x:28,y:74,s:3},{t:'=',x:50,y:48,s:6},{e:'🦕',x:72,y:48,s:22,a:'copyIn'},{t:'COPY ✋',x:72,y:74,s:3},{e:'🧒',x:90,y:64,s:9}]},
-  respond:{bg:'class',cap:'선생님 질문에 손을 들고 대답해요',items:[
+  respond:{bg:'class',cap:'The teacher asks, and the student raises a hand to answer',items:[
     {e:'👩‍🏫',x:20,y:58,s:18},{t:'What is 2 + 3?',x:26,y:20,s:3.6,a:'pop'},{e:'🙋',x:72,y:62,s:18,a:'raise'},{t:"It's 5!",x:76,y:24,s:4,a:'popLate',dur:3}]},
-  rumble:{bg:'storm',cap:'멀리서 천둥이 우르르릉 낮게 울려요',items:[
+  rumble:{bg:'storm',cap:'A deep, low sound of thunder rolls far away',items:[
     {e:'⛈️',x:50,y:30,s:24,a:'shake'},{k:'waves',x:50,y:44},{e:'🏠',x:24,y:76,s:13,a:'tremble'},{e:'🏡',x:76,y:76,s:13,a:'tremble'}]},
-  shimmering:{bg:'lake',cap:'아침 햇살에 호수가 은은하게 일렁이며 반짝여요',items:[
+  shimmering:{bg:'lake',cap:'The lake shines with soft, wavy light in the morning sun',items:[
     {e:'☀️',x:78,y:18,s:13,a:'pulse'},{k:'shimmer'},{e:'✨',x:30,y:66,s:6,a:'twinkle'},{e:'✨',x:58,y:78,s:5,a:'twinkle',d:.7},{e:'✨',x:80,y:66,s:6,a:'twinkle',d:1.3}]},
-  slather:{bg:'kitchen',cap:'따뜻한 토스트에 버터를 두껍게 듬뿍 발라요',items:[
+  slather:{bg:'kitchen',cap:'Lots of thick butter spread on warm toast',items:[
     {e:'🍞',x:46,y:62,s:28},{k:'butter',x:46,y:56},{e:'🔪',x:46,y:40,s:12,a:'spread'},{e:'🧈',x:82,y:70,s:12}]},
-  slither:{bg:'sand',cap:'뱀이 모래 위를 스르르 미끄러져 가요',items:[
+  slither:{bg:'sand',cap:'The snake slides across the sand on its belly',items:[
     {k:'trail',x:50,y:70},{e:'🐍',x:12,y:68,s:15,a:'slither',dur:6,fl:1}]},
-  splatter:{bg:'floor',cap:'페인트 통이 넘어져 작은 방울이 사방으로 튀어요',items:[
+  splatter:{bg:'floor',cap:'The paint can tips over and little drops fly everywhere',items:[
     {e:'🪣',x:30,y:56,s:18,a:'tip'},{k:'splat',x:58,y:74}]},
-  success:{bg:'party',cap:'컵케이크를 다 팔았어요! 큰 성공!',items:[
+  success:{bg:'party',cap:'Every cupcake sold — we reached our goal!',items:[
     {e:'🧁',x:24,y:70,s:10,a:'bob'},{e:'🧁',x:38,y:72,s:10,a:'bob',d:.3},{e:'🏆',x:62,y:52,s:22,a:'pop'},{e:'🙌',x:84,y:66,s:14,a:'raise'},{k:'confetti'}]}
 };

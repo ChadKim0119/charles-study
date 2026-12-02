@@ -2,7 +2,7 @@
    말랑(Malang) 디자인 시스템 v1 — 초등 저·중학년용
    · 크림 종이 바탕 + 크레용 5색, 두꺼운 잉크 테두리, 스티커형 그림자
    · 눌러지는 단추(아래로 꾹), 큰 터치 영역(최소 56px), 둥근 모서리
-   · 글꼴: Jua(제목·한글), Andika(영어 — 초기 독자용 a/g 모양), Pretendard(본문)
+   · Fonts: Fredoka (headings), Andika (reading — early-reader letter shapes), Jua/Pretendard (Korean fallback)
    ========================================================== */
 :root{
   --paper:#FFF8EC; --paper-2:#FFF1D6; --card:#FFFFFF; --ink:#2B2340; --ink-2:#5A5070; --line:#2B2340;
@@ -15,7 +15,7 @@
   --r-sm:14px; --r:22px; --r-lg:30px;
   --bw:3px; --lift:0 5px 0 var(--line); --lift-sm:0 3px 0 var(--line);
   --fs:18px;
-  --f-kr:'Jua','Pretendard',system-ui,sans-serif;
+  --f-kr:'Fredoka','Jua','Pretendard',system-ui,sans-serif;
   --f-en:'Andika','Pretendard',system-ui,sans-serif;
   --f-body:'Pretendard',system-ui,-apple-system,sans-serif;
   color-scheme:light;
@@ -28,7 +28,7 @@ html[data-theme="night"]{
 html[data-size="s"]{--fs:16px} html[data-size="m"]{--fs:18px} html[data-size="l"]{--fs:21px} html[data-size="xl"]{--fs:24px}
 
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:var(--fs);line-height:1.55;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--f-en);font-size:var(--fs);line-height:1.55;-webkit-tap-highlight-color:transparent}
 body{min-height:100dvh;background-image:radial-gradient(var(--paper-2) 1.4px,transparent 1.6px);background-size:26px 26px}
 button,input,textarea,select{font:inherit;color:inherit}
 h1,h2,h3{font-family:var(--f-kr);font-weight:400;margin:0 0 .4em;line-height:1.25}
