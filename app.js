@@ -88,6 +88,14 @@ function addStars(n) { S.stars += n; save(); paintTop(); }
 const posKo = p => p || '';
 const KO = (txt, cls = 'ko') => S.settings.korean && txt ? `<p class="${cls}" lang="ko">${esc(txt)}</p>` : '';
 const hi = (sentence, w) => esc(sentence).replace('___', `<b>${esc(w)}</b>`);
+const sayBtn = (text, label, rate) => `<button type="button" class="say" data-say="${esc(text)}"${rate ? ` data-rate="${rate}"` : ''} aria-label="${esc(label)}"><span aria-hidden="true">🔊</span></button>`;
+const line = (html, text, label, cls = '') => `<p class="line ${cls}"><span>${html}</span>${sayBtn(text, label)}</p>`;
+/* 학습 화면 공통 틀: 위 머리(위치) → 본문(할 일·작업) → 아래 행동 띠(결과 + 오른쪽 아래 다음) */
+const taskHead = (left, center, right) => `<div class="task-head"><div class="th-l">${left}</div><div class="th-c">${center}</div><div class="th-r">${right}</div></div>`;
+function actionBar(el, { msg = '', state = '', left = '', right = '' } = {}) {
+  const ab = $('#ab', el) || el; ab.className = 'actionbar ' + state;
+  ab.innerHTML = `<div class="ab-l">${left}</div><div class="ab-msg" role="status">${msg}</div><div class="ab-r">${right}</div>`;
+}
 
 /* 그림 장면 그리기 */
 function sceneHTML(id, opts = {}) {
@@ -133,7 +141,7 @@ function openDialog(title, html, cls = '') {
 const openPic = id => { const w = W(id); if (w) openDialog(`<span class="en">${esc(w.w)}</span>`, sceneBox(id), 'picdlg'); };
 document.addEventListener('click', e => {
   const v = e.target.closest('[data-unveil]'); if (v) { const box = v.parentElement; v.remove(); const f = box.querySelector('button,[tabindex]'); (f || box).focus && (f ? f.focus() : null); }
-  const sp = e.target.closest('[data-say]'); if (sp) speak(sp.dataset.say);
+  const sp = e.target.closest('[data-say]'); if (sp) speak(sp.dataset.say, sp.dataset.rate ? +sp.dataset.rate : undefined);
   const pc = e.target.closest('[data-pic-open]'); if (pc) openPic(pc.dataset.picOpen);
   const mb = e.target.closest('button[data-motion]'); if (mb) { S.settings.motion = S.settings.motion === 'off' ? 'on' : 'off'; save(); applySettings();
     $$('button[data-motion]').forEach(b => b.outerHTML = motionBtn()); toast(S.settings.motion === 'off' ? 'Animation paused' : 'Animation playing'); }
@@ -228,38 +236,34 @@ V.cards = (el, arg) => {
   const w = list[cardIdx], s = st(w.id);
   const ex = pick([w.sheet, ...(w.more || [])].filter(Boolean));
   el.innerHTML = `<h1 class="sr">Word Cards</h1>
-  <div class="toolbar">
-    <div class="row" role="group" aria-label="Which cards">
-      ${[['all', 'All'], ['weak', 'Review only'], ['unknown', 'Not learned yet']].map(([k, t]) => `<button class="btn sm ${cardFilter === k ? 'sun' : ''}" aria-pressed="${cardFilter === k}" data-f="${k}">${t}</button>`).join('')}
-    </div>
-    <p class="chip" aria-live="polite">Card ${cardIdx + 1} of ${list.length}</p>
-  </div>
-  <article class="card wordcard" aria-labelledby="cardWord">
-    <div class="wc-info">
-      <div class="row tags">${weak(w.id) ? '<span class="tag coral">Review</span>' : ''}${s.known ? '<span class="tag mint">I know it</span>' : ''}<span class="tag en">${esc(w.pos)}</span></div>
-      <h2 class="bigword" id="cardWord">${esc(w.w)}</h2>
-      <div class="row center"><button class="btn sm sky" data-say="${esc(w.w)}"><span aria-hidden="true">🔊</span> Listen</button><button class="btn sm" data-slow><span aria-hidden="true">🐢</span> Slowly</button></div>
-      <div class="cover-pic meaning">
-        <div class="meaning-panel">
-          <p class="def en">${esc(w.def)} <button class="btn sm" data-say="${esc(w.def)}" aria-label="Listen to the meaning"><span aria-hidden="true">🔊</span></button></p>
+  ${taskHead(`<div class="seg" role="group" aria-label="Which cards">${[['all', 'All'], ['weak', 'Review'], ['unknown', 'Not learned']].map(([k, t]) => `<button class="${cardFilter === k ? 'on' : ''}" aria-pressed="${cardFilter === k}" data-f="${k}">${t}</button>`).join('')}</div>`,
+    `<div class="bar" role="progressbar" aria-label="Card position" aria-valuenow="${cardIdx + 1}" aria-valuemin="1" aria-valuemax="${list.length}"><i style="width:${(cardIdx + 1) / list.length * 100}%"></i></div>`,
+    `<p class="count">${cardIdx + 1} / ${list.length}</p>`)}
+  <article class="card task-body split" aria-labelledby="cardWord">
+    <div class="col">
+      <header class="word-head">
+        <div class="tags">${weak(w.id) ? '<span class="tag coral">Review</span>' : ''}${s.known ? '<span class="tag mint">I know it</span>' : ''}<span class="tag en">${esc(w.pos)}</span></div>
+        <h2 class="bigword" id="cardWord">${esc(w.w)}</h2>
+        <div class="row"><button class="btn sm sky" data-say="${esc(w.w)}"><span aria-hidden="true">🔊</span> Listen</button><button class="btn sm" data-say="${esc(w.w)}" data-rate="0.5"><span aria-hidden="true">🐢</span> Slowly</button></div>
+      </header>
+      <div class="cover-pic fill">
+        <div class="panel sky meaning-panel">
+          <p class="label">Meaning</p>
+          ${line(esc(w.def), w.def, 'Listen to the meaning', 'def')}
           ${KO(w.ko)}
-          ${ex ? `<p class="examp">${hi(ex, w.w)} <button class="btn sm" data-say="${esc(ex.replace('___', w.w))}" aria-label="Listen to the sentence"><span aria-hidden="true">🔊</span></button></p>` : ''}
+          ${ex ? `<p class="label">Example</p>${line(hi(ex, w.w), ex.replace('___', w.w), 'Listen to the sentence', 'examp')}` : ''}
           ${w.spellNote ? `<p class="note"><span aria-hidden="true">💡</span> ${esc(w.spellNote)}</p>` : ''}
         </div>
         <button class="veil" type="button" data-unveil><span><span class="q" aria-hidden="true">❓</span><br>Show meaning</span></button>
       </div>
     </div>
-    <div class="wc-pic">${picfit(veiled(w.id, 'Show picture hint'))}</div>
+    <div class="col pic-fill">${veiled(w.id, 'Show picture hint')}</div>
   </article>
-  <div class="cmdbar" role="group" aria-label="Card buttons">
-    <button class="btn" data-go="-1"><span aria-hidden="true">◀</span> Back</button>
-    <button class="btn coral" data-mark="again"><span aria-hidden="true">🔁</span> Again later</button>
-    <button class="btn mint" data-mark="know"><span aria-hidden="true">👍</span> I know it</button>
-    <button class="btn" data-go="1">Next <span aria-hidden="true">▶</span></button>
-  </div>`;
+  <div class="actionbar" id="ab"></div>`;
+  actionBar(el, { left: `<button class="btn" data-go="-1"><span aria-hidden="true">◀</span> Back</button>`,
+    right: `<button class="btn coral" data-mark="again"><span aria-hidden="true">🔁</span> Again later</button><button class="btn mint" data-mark="know"><span aria-hidden="true">👍</span> I know it</button><button class="btn sun" data-go="1">Next <span aria-hidden="true">▶</span></button>` });
   $$('[data-f]', el).forEach(b => b.onclick = () => { cardFilter = b.dataset.f; cardIdx = 0; location.hash = '#/cards'; route(); });
   $$('[data-go]', el).forEach(b => b.onclick = () => { cardIdx = (cardIdx + +b.dataset.go + list.length) % list.length; location.hash = '#/cards/' + list[cardIdx].id; });
-  $('[data-slow]', el).onclick = () => speak(w.w, .5);
   $$('[data-mark]', el).forEach(b => b.onclick = () => {
     if (b.dataset.mark === 'know') { s.known = true; addStars(1); } else { s.known = false; s.review = true; }
     save(); studied(); const nxt = (cardIdx + 1) % list.length; cardIdx = nxt; location.hash = '#/cards/' + list[nxt].id;
@@ -280,7 +284,7 @@ V.quiz = (el, mode) => {
   if (mode && MODES[mode]) return startQuiz(el, mode);
   el.classList.add('fit');
   el.innerHTML = `<h1>Which quiz do you want?</h1><p class="muted">Get a ⭐ for every right answer. Missed words go to Review automatically.</p>
-  <div class="grid g3">${Object.entries(MODES).map(([k, [e, t, d]], i) => `<a class="card ${['coral', 'sun', 'sky', 'mint', 'grape', ''][i]} mode-card" href="#/quiz/${k}"><span class="emo" aria-hidden="true">${e}</span><span><b class="mc-t">${t}</b><span class="muted">${d}</span></span></a>`).join('')}</div>`;
+  <div class="grid g3 tiles">${Object.entries(MODES).map(([k, [e, t, d]], i) => `<a class="card ${['coral', 'sun', 'sky', 'mint', 'grape', ''][i]} mode-card" href="#/quiz/${k}"><span class="emo" aria-hidden="true">${e}</span><span><b class="mc-t">${t}</b><span class="muted">${d}</span></span></a>`).join('')}</div>`;
 };
 function distractors(w, n = 3) {
   const all = words().filter(x => x.id !== w.id);
@@ -311,24 +315,33 @@ function startQuiz(el, mode) {
 function drawQ(el) {
   el.classList.add('fit');
   const q = Q.qs[Q.i], w = q.w;
-  const head = `<h1 class="sr">Quiz</h1><div class="qhead"><a class="iconbtn" href="#/quiz" aria-label="Stop quiz"><span aria-hidden="true">✕</span></a><div class="bar" role="progressbar" aria-label="Quiz progress" aria-valuenow="${Q.i}" aria-valuemin="0" aria-valuemax="${Q.qs.length}"><i style="width:${Q.i / Q.qs.length * 100}%"></i></div><p class="chip">Question ${Q.i + 1} of ${Q.qs.length}</p></div>`;
-  let prompt = '', stage = '', right = '';
-  const hintPic = picfit(veiled(w.id, 'Picture hint', { nocap: true, force: true }));
-  const choices = q.type === 'choice' ? `<div class="choices" role="group" aria-label="Answer choices">${q.choices.map(c => `<button class="choice" data-c="${esc(c.id)}">${esc(c.w)}</button>`).join('')}</div>` : '';
-  if (q.kind === 'meaning') { prompt = `<p class="muted">Which word has this meaning?</p><p class="prompt" id="qP">${esc(w.def)} <button class="btn sm" data-say="${esc(w.def)}" aria-label="Listen to the meaning"><span aria-hidden="true">🔊</span></button></p>${S.settings.korean ? `<details><summary>Korean hint</summary><p class="ko" lang="ko">${esc(w.ko)}</p></details>` : ''}`; stage = hintPic; right = choices; }
-  if (q.kind === 'blank') { prompt = `<p class="muted">Which word fits the blank?</p><p class="prompt" id="qP">${esc(q.sent).replace('___', '<span class="blank" aria-label="blank">?</span>')}</p>`; stage = hintPic; right = choices; }
-  if (q.kind === 'picture') { prompt = `<p class="muted" id="qP">Which word does this picture show?</p>`; stage = picfit(sceneBox(w.id, { nocap: true })); right = choices; }
-  if (q.kind === 'spell') { prompt = `<p class="muted">Listen and type the word</p><p class="prompt" id="qP">${esc(w.def)}</p>${KO(w.ko)}`; stage = hintPic;
-    right = `<div class="spellbox"><div class="row"><button class="btn sky" data-say="${esc(w.w)}"><span aria-hidden="true">🔊</span> Listen</button><button class="btn" id="slowB"><span aria-hidden="true">🐢</span> Slowly</button><button class="btn" id="hintB"><span aria-hidden="true">💡</span> Next letter</button></div>
-    <form id="spF" autocomplete="off"><label for="spI">Type the word</label><div class="row" style="flex-wrap:nowrap"><input class="input spell-input" id="spI" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn sun">Check</button></div></form></div>`; }
-  el.innerHTML = `${head}<section class="card quizcard" aria-labelledby="qP"><div class="qprompt">${prompt}</div><div class="qgrid"><div class="qstage" id="qstage">${stage}</div><div class="qright">${right}</div></div></section>`;
+  const head = taskHead(`<a class="iconbtn" href="#/quiz" aria-label="Stop quiz"><span aria-hidden="true">✕</span></a>`,
+    `<div class="bar" role="progressbar" aria-label="Quiz progress" aria-valuenow="${Q.i}" aria-valuemin="0" aria-valuemax="${Q.qs.length}"><i style="width:${Q.i / Q.qs.length * 100}%"></i></div>`,
+    `<p class="count">${Q.i + 1} / ${Q.qs.length}</p>`);
+  const ask = { meaning: 'Which word has this meaning?', blank: 'Which word fits the blank?', picture: 'Which word does this picture show?', spell: 'Listen and type the word.' }[q.kind];
+  let prompt = '';
+  if (q.kind === 'meaning' || q.kind === 'spell') prompt = line(esc(w.def), w.def, 'Listen to the meaning', 'prompt') + KO(w.ko);
+  if (q.kind === 'blank') prompt = `<p class="prompt">${esc(q.sent).replace('___', '<span class="blank" aria-label="blank">?</span>')}</p>`;
+  const visual = q.kind === 'picture' ? sceneBox(w.id, { nocap: true }) : veiled(w.id, 'Picture hint', { nocap: true, force: true });
+  const work = q.type === 'choice'
+    ? `<div class="choices-col" role="group" aria-label="Answer choices">${q.choices.map(c => `<button class="choice" data-c="${esc(c.id)}">${esc(c.w)}</button>`).join('')}</div>`
+    : `<form id="spF" class="spellbox" autocomplete="off"><div class="row"><button type="button" class="btn sky" data-say="${esc(w.w)}"><span aria-hidden="true">🔊</span> Listen</button><button type="button" class="btn" data-say="${esc(w.w)}" data-rate="0.45"><span aria-hidden="true">🐢</span> Slowly</button></div>
+       <label for="spI" class="label">Type the word</label><input class="input spell-input" id="spI" autocapitalize="off" autocorrect="off" spellcheck="false">
+       <button type="button" class="btn sm" id="hintB" style="align-self:flex-start"><span aria-hidden="true">💡</span> Show next letter</button></form>`;
+  el.innerHTML = `<h1 class="sr">Quiz</h1>${head}
+  <section class="card task-body" aria-labelledby="qAsk">
+    <div class="prompt-block"><p class="label" id="qAsk">${ask}</p>${prompt}</div>
+    <div class="split fill"><div class="col pic-fill">${visual}</div><div class="col">${work}</div></div>
+  </section>
+  <div class="actionbar" id="ab"></div>`;
   hydratePics(el);
   if (q.kind === 'spell') {
+    actionBar(el, { msg: '<span class="muted">Type the word, then press Check.</span>', right: `<button class="btn sun" type="submit" form="spF">Check <span aria-hidden="true">✓</span></button>` });
     setTimeout(() => speak(w.w), 300); const inp = $('#spI'); inp.focus();
-    $('#slowB').onclick = () => speak(w.w, .45);
     let hintN = 0; $('#hintB').onclick = () => { hintN++; inp.value = w.w.slice(0, hintN); inp.focus(); };
-    $('#spF').onsubmit = e => { e.preventDefault(); if (!inp.value.trim()) return; inp.disabled = true; answer(el, inp.value.trim().toLowerCase() === w.w.toLowerCase(), inp.value.trim()); };
+    $('#spF').onsubmit = e => { e.preventDefault(); if (!inp.value.trim()) { inp.focus(); return; } inp.disabled = true; $('#hintB').disabled = true; answer(el, inp.value.trim().toLowerCase() === w.w.toLowerCase(), inp.value.trim()); };
   } else {
+    actionBar(el, { msg: '<span class="muted">Pick one answer.</span>', right: `<button class="btn sun" disabled>Next <span aria-hidden="true">▶</span></button>` });
     $$('.choice', el).forEach(b => b.onclick = () => {
       const ok = b.dataset.c === w.id;
       $$('.choice', el).forEach(x => { x.disabled = true; if (x.dataset.c === w.id) { x.classList.add('right'); x.insertAdjacentHTML('afterbegin', '<span aria-hidden="true">✓ </span>'); x.setAttribute('aria-label', x.textContent.replace('✓ ', '') + ', correct answer'); } else if (x === b) { x.classList.add('wrong'); x.insertAdjacentHTML('afterbegin', '<span aria-hidden="true">✗ </span>'); x.setAttribute('aria-label', x.textContent.replace('✗ ', '') + ', your answer, wrong'); } else x.classList.add('dim'); });
@@ -341,13 +354,11 @@ function answer(el, ok, given) {
   if (ok) { s.right++; Q.score++; addStars(1); if (s.right >= s.wrong + 2) s.review = false; } else { s.wrong++; s.review = true; s.known = false; Q.missed.push({ w, given, kind: q.kind }); }
   s.last = Date.now(); save();
   const full = q.sent ? q.sent.replace('___', w.w) : '';
-  $('#qstage').innerHTML = `<div class="feedback ${ok ? 'ok' : 'no'}" role="status">
-    <h2 class="h3">${ok ? pick(['Correct! 🎉', 'You got it! ✨', 'Great job! 👏']) : 'Almost! The answer is <span class="en">' + esc(w.w) + '</span>'}</h2>
-    ${!ok && q.kind === 'spell' ? `<p>You wrote: <span class="en">${esc(given)}</span> → <b class="en">${esc(w.w)}</b></p>` : ''}
-    <p class="en"><b>${esc(w.w)}</b>: ${esc(w.def)}</p>${KO(w.ko)}
-    ${full ? `<p class="examp">${hi(q.sent, w.w)} <button class="btn sm" data-say="${esc(full)}" aria-label="Listen to the sentence"><span aria-hidden="true">🔊</span></button></p>` : ''}
-    ${!ok && w.spellNote ? `<p><span aria-hidden="true">💡</span> ${esc(w.spellNote)}</p>` : ''}
-    <button class="btn sun" id="nextB">${Q.i + 1 < Q.qs.length ? 'Next question <span aria-hidden="true">▶</span>' : 'See results <span aria-hidden="true">🏁</span>'}</button></div>`;
+  const title = ok ? pick(['Correct! 🎉', 'You got it! ✨', 'Great job! 👏']) : `Not quite. The answer is <b class="en">${esc(w.w)}</b>.`;
+  const detail = (!ok && q.kind === 'spell' ? `You wrote <span class="en">${esc(given)}</span>. ` : '') + `<b class="en">${esc(w.w)}</b>: ${esc(w.def)}` + (full ? ` — <span class="en">${hi(q.sent, w.w)}</span>` : '');
+  const last = Q.i + 1 >= Q.qs.length;
+  actionBar(el, { state: ok ? 'ok' : 'no', msg: `<p class="ab-title">${title}</p><p class="ab-detail">${detail}</p>`,
+    right: `${full ? sayBtn(full, 'Listen to the sentence') : sayBtn(w.w, 'Listen to the word')}<button class="btn sun" id="nextB">${last ? 'See results <span aria-hidden="true">🏁</span>' : 'Next <span aria-hidden="true">▶</span>'}</button>` });
   const nb = $('#nextB'); nb.focus();
   nb.onclick = () => { Q.i++; if (Q.i < Q.qs.length) drawQ(el); else endQuiz(el); };
 }
@@ -356,15 +367,17 @@ function endQuiz(el) {
   const pct = Math.round(Q.score / Q.qs.length * 100);
   S.log.unshift({ t: Date.now(), d: today(), mode: Q.mode, score: Q.score, total: Q.qs.length, set: set().id, missed: Q.missed.map(m => m.w.id) }); S.log = S.log.slice(0, 300);
   studied(); if (pct === 100) { addStars(3); burst(); }
-  el.innerHTML = `<section class="card ${pct >= 80 ? 'mint' : pct >= 50 ? 'sun' : 'coral'}" style="text-align:center">
-    <svg class="mascot" style="width:110px;height:110px" aria-hidden="true"><use href="#tori"/></svg>
-    <h1 class="result-big">${Q.score} / ${Q.qs.length}</h1>
-    <h2 style="margin-top:10px">${pct === 100 ? 'Perfect! 3 bonus stars ⭐⭐⭐' : pct >= 80 ? 'Awesome work!' : pct >= 50 ? 'Good, a little more!' : "It's okay, try again and you'll grow!"}</h2>
-    ${Q.missed.length ? `<p>Words to look at again: ${Q.missed.map(m => `<a class="tag coral en big" href="#/cards/${m.w.id}">${esc(m.w.w)}</a>`).join(' ')}</p>` : ''}
-    <div class="row" style="justify-content:center;margin-top:14px">
-      ${Q.missed.length ? '<button class="btn coral" id="retryMiss">🔁 Retry missed words</button>' : ''}
-      <button class="btn sun" id="again">Play again</button><a class="btn" href="#/quiz">Other quizzes</a></div></section>`;
   const mode = Q.mode, missed = Q.missed;
+  el.innerHTML = `${taskHead(`<a class="iconbtn" href="#/quiz" aria-label="Back to quizzes"><span aria-hidden="true">✕</span></a>`, `<div class="bar"><i style="width:100%"></i></div>`, `<p class="count">Done</p>`)}
+  <section class="card task-body result ${pct >= 80 ? 'mint' : pct >= 50 ? 'sun' : 'coral'}">
+    <svg class="mascot" aria-hidden="true"><use href="#tori"/></svg>
+    <h1 class="result-big">${Q.score} / ${Q.qs.length}</h1>
+    <p class="result-msg">${pct === 100 ? 'Perfect! 3 bonus stars ⭐⭐⭐' : pct >= 80 ? 'Awesome work!' : pct >= 50 ? 'Good, a little more!' : "It's okay — try again and you'll grow!"}</p>
+    ${missed.length ? `<p class="label">Words to look at again</p><div class="row center">${missed.map(m => `<a class="tag coral en big" href="#/cards/${m.w.id}">${esc(m.w.w)}</a>`).join('')}</div>` : ''}
+  </section>
+  <div class="actionbar" id="ab"></div>`;
+  actionBar(el, { left: `<a class="btn" href="#/quiz">Other quizzes</a>`,
+    right: `${missed.length ? '<button class="btn coral" id="retryMiss"><span aria-hidden="true">🔁</span> Retry missed</button>' : ''}<button class="btn sun" id="again">Play again <span aria-hidden="true">▶</span></button>` });
   $('#again').onclick = () => startQuiz(el, mode);
   if ($('#retryMiss')) $('#retryMiss').onclick = () => { Q = { mode, qs: shuffle(missed.map(m => makeQ(m.kind === 'spell' ? 'spell' : 'meaning', m.w))), i: 0, score: 0, missed: [] }; drawQ(el); };
 }
@@ -377,29 +390,34 @@ V.pairs = (el, id) => {
   const p = ps.find(x => x.id === id);
   if (!p) {
     el.innerHTML = `<h1>Tricky Pairs</h1><p class="muted">Words that look alike or mean almost the same thing, side by side.</p>
-    <div class="grid g2">${ps.map(x => `<a class="card ${x.hot ? 'coral' : ''} mode-card" href="#/pairs/${x.id}"><span><b class="mc-t en">${esc(x.title)}</b><span class="muted">${esc(x.trick)}</span>${x.hot ? '<span class="tag coral" style="margin-top:6px">Mixed up on the worksheet</span>' : ''}</span></a>`).join('')}</div>`;
+    <div class="grid g2 tiles">${ps.map(x => `<a class="card ${x.hot ? 'coral' : ''} mode-card" href="#/pairs/${x.id}"><span><b class="mc-t en">${esc(x.title)}</b><span class="muted">${esc(x.trick)}</span>${x.hot ? '<span class="tag coral" style="margin-top:6px">Mixed up on the worksheet</span>' : ''}</span></a>`).join('')}</div>`;
     return;
   }
   let qi = 0, sc = 0; const qs = shuffle(p.qs);
-  el.innerHTML = `<div class="toolbar"><a class="btn sm" href="#/pairs"><span aria-hidden="true">◀</span> All pairs</a><h1 class="en h-inline">${esc(p.title)}</h1><span></span></div>
+  el.innerHTML = `${taskHead(`<a class="btn sm" href="#/pairs"><span aria-hidden="true">◀</span> All pairs</a>`, `<h1 class="en h-inline">${esc(p.title)}</h1>`, `<p class="count" id="pqN"></p>`)}
   <div class="grid ${p.words.length === 3 ? 'g3' : 'g2'} tips">${p.tip.map((t, i) => `<section class="card ${['sun', 'sky', 'mint'][i]}" aria-labelledby="tw${i}">
-    <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h2 class="bigword sm" id="tw${i}">${esc(t[0])}</h2><span class="tag en">${esc(t[1])}</span></div>
-    <p>${esc(t[2])}</p><p class="examp en">${esc(t[3])}</p>
-    <div class="row"><button class="btn sm" data-say="${esc(t[0])}"><span aria-hidden="true">🔊</span> Listen</button><button class="btn sm" data-pic-open="${esc(t[0])}"><span aria-hidden="true">🖼️</span> Picture</button></div></section>`).join('')}</div>
-  <p class="card grape trick"><span aria-hidden="true">🧠</span> <b>Memory trick:</b> ${esc(p.trick)}</p>
-  <section class="card pairq" aria-labelledby="pqT"><div class="row" style="justify-content:space-between"><h2 class="h3" id="pqT">Quick check</h2><p class="chip" id="pqN"></p></div><div id="pqBox"></div></section>`;
+    <div class="tip-head"><h2 class="bigword sm" id="tw${i}">${esc(t[0])}</h2><span class="tag en">${esc(t[1])}</span></div>
+    <p class="tip-def">${esc(t[2])}</p>
+    <div class="tip-foot"><p class="examp en">${esc(t[3])}</p>${sayBtn(t[0], 'Listen to ' + t[0])}<button type="button" class="say" data-pic-open="${esc(t[0])}" aria-label="Picture for ${esc(t[0])}"><span aria-hidden="true">🖼️</span></button></div></section>`).join('')}</div>
+  <p class="trick"><span aria-hidden="true">🧠</span> <b>Memory trick:</b> ${esc(p.trick)}</p>
+  <section class="card task-body pairq" aria-labelledby="pqAsk"><p class="label" id="pqAsk">Quick check — which word fits?</p><div id="pqBox"></div></section>
+  <div class="actionbar" id="ab"></div>`;
   const draw = () => {
-    if (qi >= qs.length) { studied(); if (sc === qs.length) { burst(); } $('#pqN').textContent = `${sc} / ${qs.length}`;
-      $('#pqBox').innerHTML = `<p class="prompt">${sc === qs.length ? 'Perfect! ⭐' : `You got ${sc} of ${qs.length}.`}</p><div class="row"><button class="btn sun" id="pqAgain">Try again</button><a class="btn" href="#/pairs">Other pairs</a></div>`;
+    if (qi >= qs.length) { studied(); if (sc === qs.length) burst(); $('#pqN').textContent = `${sc} / ${qs.length}`;
+      $('#pqBox').innerHTML = `<p class="prompt">${sc === qs.length ? 'Perfect! ⭐ You know the difference.' : `You got ${sc} of ${qs.length}.`}</p>`;
+      actionBar(el, { left: `<a class="btn" href="#/pairs">Other pairs</a>`, right: `<button class="btn sun" id="pqAgain">Try again <span aria-hidden="true">🔁</span></button>` });
       $('#pqAgain').onclick = () => { qi = 0; sc = 0; draw(); }; return; }
-    const q = qs[qi]; $('#pqN').textContent = `Question ${qi + 1} of ${qs.length}`;
-    $('#pqBox').innerHTML = `<p class="prompt" id="pqP">${esc(q[0]).replace('___', '<span class="blank" aria-label="blank">?</span>')}</p>
-      <div class="row pq-choices" role="group" aria-labelledby="pqP">${shuffle(p.words).map(w => `<button class="choice" data-a="${esc(w)}">${esc(w)}</button>`).join('')}</div><div id="pqFb" role="status"></div>`;
+    const q = qs[qi]; $('#pqN').textContent = `${qi + 1} / ${qs.length}`;
+    $('#pqBox').innerHTML = `<p class="prompt">${esc(q[0]).replace('___', '<span class="blank" aria-label="blank">?</span>')}</p>
+      <div class="pq-choices" role="group" aria-labelledby="pqAsk">${shuffle(p.words).map(w => `<button class="choice" data-a="${esc(w)}">${esc(w)}</button>`).join('')}</div>`;
+    actionBar(el, { msg: '<span class="muted">Pick one answer.</span>', right: `<button class="btn sun" disabled>Next <span aria-hidden="true">▶</span></button>` });
     $$('#pqBox .choice').forEach(b => b.onclick = () => {
       const ok = b.dataset.a === q[1];
       $$('#pqBox .choice').forEach(x => { x.disabled = true; if (x.dataset.a === q[1]) { x.classList.add('right'); x.insertAdjacentHTML('afterbegin', '<span aria-hidden="true">✓ </span>'); } else if (x === b) { x.classList.add('wrong'); x.insertAdjacentHTML('afterbegin', '<span aria-hidden="true">✗ </span>'); } else x.classList.add('dim'); });
       const s = st(q[1]); ok ? (s.right++, sc++, addStars(1)) : (s.wrong++, s.review = true); save();
-      $('#pqFb').innerHTML = `<div class="row" style="margin-top:12px"><p style="margin:0;flex:1">${ok ? '⭕ Correct!' : '❌ The answer is <b class="en">' + esc(q[1]) + '</b>.'} <span class="en">${esc(q[0].replace('___', q[1]))}</span></p><button class="btn sun" id="pqNext">${qi + 1 < qs.length ? 'Next <span aria-hidden="true">▶</span>' : 'Finish'}</button></div>`;
+      const full = q[0].replace('___', q[1]);
+      actionBar(el, { state: ok ? 'ok' : 'no', msg: `<p class="ab-title">${ok ? 'Correct! 🎉' : `Not quite. The answer is <b class="en">${esc(q[1])}</b>.`}</p><p class="ab-detail en">${esc(full)}</p>`,
+        right: `${sayBtn(full, 'Listen to the sentence')}<button class="btn sun" id="pqNext">${qi + 1 < qs.length ? 'Next <span aria-hidden="true">▶</span>' : 'Finish <span aria-hidden="true">🏁</span>'}</button>` });
       $('#pqNext').focus(); $('#pqNext').onclick = () => { qi++; draw(); };
     });
   };
@@ -430,35 +448,35 @@ V.write = (el, id) => {
   const val = S.sentences[sentKey(w.id)] || '';
   const doneN = order.filter(x => (S.sentences[sentKey(x)] || '').trim()).length;
   el.innerHTML = `<h1 class="sr">Making Sentences</h1>
-  <nav class="wnav" aria-label="Choose a word (${doneN} of ${order.length} done)">${order.map((x, i) => { const v = (S.sentences[sentKey(x)] || '').trim(); return `<a class="wchip ${v ? 'done' : ''}" href="#/write/${x}" ${x === w.id ? 'aria-current="true"' : ''} aria-label="${i + 1}. ${esc(W(x).w)}${v ? ', done' : ''}" title="${esc(W(x).w)}">${v ? '✓' : i + 1}</a>`; }).join('')}</nav>
-  <details class="card howto"><summary><span aria-hidden="true">✏️</span> How to write (Section 3)</summary>${HOWTO}</details>
-  <section class="card writecard" aria-labelledby="wWord">
-    <div class="wl">
-      <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><p class="chip">No. ${n + 1} of ${order.length}</p><div class="row" style="flex-wrap:nowrap"><button class="btn sm" id="printB"><span aria-hidden="true">🖨</span> Print</button></div></div>
-      <div class="row" style="align-items:baseline"><h2 class="bigword md" id="wWord">${esc(w.w)}</h2><span class="tag en">${esc(w.pos)}</span><button class="btn sm sky" data-say="${esc(w.w)}" aria-label="Listen to ${esc(w.w)}"><span aria-hidden="true">🔊</span></button></div>
-      <p class="def en">${esc(w.def)}</p>${KO(w.ko)}
-      ${picfit(veiled(w.id, 'Show picture hint'))}
+  ${taskHead(`<nav class="wnav" aria-label="Choose a word">${order.map((x, i) => { const v = (S.sentences[sentKey(x)] || '').trim(); return `<a class="wchip ${v ? 'done' : ''}" href="#/write/${x}" ${x === w.id ? 'aria-current="true"' : ''} aria-label="${i + 1}. ${esc(W(x).w)}${v ? ', done' : ''}" title="${esc(W(x).w)}">${v ? '✓' : i + 1}</a>`; }).join('')}</nav>`, '', `<p class="count" aria-label="${doneN} of ${order.length} sentences done">${doneN}/${order.length}</p>`)}
+  <details class="howto"><summary><span aria-hidden="true">✏️</span> How to write (Section 3)</summary><div class="howto-body">${HOWTO}</div></details>
+  <section class="card task-body split" aria-labelledby="wWord">
+    <div class="col">
+      <header class="word-head">
+        <div class="tags"><span class="tag">No. ${n + 1}</span><span class="tag en">${esc(w.pos)}</span></div>
+        <div class="row" style="align-items:center"><h2 class="bigword md" id="wWord">${esc(w.w)}</h2>${sayBtn(w.w, 'Listen to ' + w.w)}</div>
+        <p class="def en">${esc(w.def)}</p>${KO(w.ko)}
+      </header>
+      <div class="pic-fill fill">${veiled(w.id, 'Show picture hint')}</div>
     </div>
-    <div class="wr">
-      <div class="row" style="justify-content:space-between"><label for="sentT" class="lbl">My sentence</label><p class="stars" id="stars" aria-live="polite"></p></div>
-      <textarea class="input en" id="sentT" autocapitalize="sentences" spellcheck="true" aria-describedby="checks">${esc(val)}</textarea>
+    <div class="col">
+      <div class="row between"><label for="sentT" class="label">My sentence</label><p class="stars" id="stars" aria-live="polite"></p></div>
+      <textarea class="input en fill" id="sentT" autocapitalize="sentences" spellcheck="true" aria-describedby="checks">${esc(val)}</textarea>
       <ul class="checks" id="checks" aria-label="Sentence checklist"></ul>
-      <details id="clueBox"><summary>💡 Helpful hint words</summary><p class="en">${(w.clue || []).map(c => `<span class="tag sky">${esc(c)}</span>`).join(' ')}</p></details>
-      <div class="cmdbar two">
-        <button class="btn" id="prevW"><span aria-hidden="true">◀</span> Back</button>
-        <button class="btn sky" id="sayMine"><span aria-hidden="true">🔊</span> Read mine</button>
-        <button class="btn grape" id="exB"><span aria-hidden="true">👀</span> Example</button>
-        <button class="btn sun" id="nextW">Next <span aria-hidden="true">▶</span></button></div>
+      <details class="hintwords"><summary><span aria-hidden="true">💡</span> Helpful hint words</summary><p class="en">${(w.clue || []).map(c => `<span class="tag sky">${esc(c)}</span>`).join(' ')}</p></details>
     </div>
   </section>
+  <div class="actionbar" id="ab"></div>
   <div id="printArea" hidden></div>`;
+  actionBar(el, { left: `<button class="btn" id="prevW"><span aria-hidden="true">◀</span> Back</button><button class="btn" id="printB"><span aria-hidden="true">🖨</span> Print</button>`,
+    right: `<button class="btn sky" id="sayMine"><span aria-hidden="true">🔊</span> Read mine</button><button class="btn grape" id="exB"><span aria-hidden="true">👀</span> Example</button><button class="btn sun" id="nextW">Next <span aria-hidden="true">▶</span></button>` });
   const ta = $('#sentT');
   const paint = () => {
     const c = checkSentence(w, ta.value);
     const it = (ok, t) => `<li class="check ${ok ? 'ok' : 'no'}"><span aria-hidden="true">${ok ? '✅' : '⬜'}</span> ${t}<span class="sr">${ok ? ' — done' : ' — not yet'}</span></li>`;
-    $('#checks').innerHTML = it(c.hasWord, `Uses <span class="en">${esc(w.w)}</span>`) + it(c.cap, 'Starts with a capital') + it(c.end, 'Ends with . ! ?') + it(c.count >= 7, `7+ words (${c.count})`) + it(c.clue.length, 'Meaning hint' + (c.clue.length ? ` (${c.clue.join(', ')})` : ''));
-    const n = ta.value.trim() ? c.stars : 0;
-    $('#stars').innerHTML = `<span aria-hidden="true">${'⭐'.repeat(n) + '☆'.repeat(3 - n)}</span><span class="sr">${n} of 3 stars</span>`;
+    $('#checks').innerHTML = it(c.hasWord, `Uses <span class="en">${esc(w.w)}</span>`) + it(c.cap, 'Capital letter') + it(c.end, 'Ends with . ! ?') + it(c.count >= 7, `7+ words (${c.count})`) + it(c.clue.length, 'Meaning hint' + (c.clue.length ? ` (${c.clue.join(', ')})` : ''));
+    const k = ta.value.trim() ? c.stars : 0;
+    $('#stars').innerHTML = `<span aria-hidden="true">${'⭐'.repeat(k) + '☆'.repeat(3 - k)}</span><span class="sr">${k} of 3 stars</span>`;
     return c;
   };
   paint();
