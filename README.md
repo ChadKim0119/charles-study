@@ -1,4 +1,4 @@
-# 철수의 공부방 (chulsu-study)
+# 철수의 공부방 (charles-study)
 
 학교에서 가져온 시험지·학습지로 공부하는 아이패드/PC용 학습 웹페이지. 빌드 없는 정적 사이트(HTML·CSS·바닐라 JS), 기록은 브라우저(localStorage·IndexedDB)에 저장.
 
