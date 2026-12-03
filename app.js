@@ -140,11 +140,21 @@ function openDialog(title, html, cls = '') {
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]') || e.target.closest('a[href^="#/"]')) d.close(); });
   d.showModal(); hydratePics(d); return d;
 }
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.append(ta); ta.select(); try { document.execCommand('copy'); } catch (er) {} ta.remove(); }
+  toast('Copied ✓');
+}
+const modelsOf = w => (w.models && w.models.length) ? w.models
+  : [w.sheet && w.sheet.replace('___', w.w), w.ex, ...(w.more || []).map(x => x.replace('___', w.w))].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 3);
+const markWord = (sent, w) => { const forms = [...(w.forms || [w.w])].sort((a, b) => b.length - a.length).map(f => f.replace(/[^a-z'-]/gi, '')).filter(Boolean);
+  return forms.length ? esc(sent).replace(new RegExp(`\\b(${forms.join('|')})\\b`, 'gi'), '<b>$1</b>') : esc(sent); };
 const openPic = id => { const w = W(id); if (w) openDialog(`<span class="en">${esc(w.w)}</span>`, sceneBox(id), 'picdlg'); };
 document.addEventListener('click', e => {
   const v = e.target.closest('[data-unveil]'); if (v) { const box = v.parentElement; v.remove(); const f = box.querySelector('button,[tabindex]'); (f || box).focus && (f ? f.focus() : null); }
   const sp = e.target.closest('[data-say]'); if (sp) speak(sp.dataset.say, sp.dataset.rate ? +sp.dataset.rate : undefined);
   const pc = e.target.closest('[data-pic-open]'); if (pc) openPic(pc.dataset.picOpen);
+  const cp = e.target.closest('[data-copy]'); if (cp) { copyText(cp.dataset.copy); const ic = cp.querySelector('[aria-hidden]'); if (ic) { const o = ic.textContent; ic.textContent = '✓'; setTimeout(() => ic.textContent = o, 1300); } }
   const mb = e.target.closest('button[data-motion]'); if (mb) { S.settings.motion = S.settings.motion === 'off' ? 'on' : 'off'; save(); applySettings();
     $$('button[data-motion]').forEach(b => b.outerHTML = motionBtn()); toast(S.settings.motion === 'off' ? 'Animation paused' : 'Animation playing'); }
 });
@@ -183,8 +193,8 @@ const V = {};
 const TITLE = () => 'Charles Study';
 function route() {
   const [, page = 'home', arg = ''] = (location.hash || '#/home').split('/');
-  const fn = V[page] || V.home; paintNav(page);
-  const m = MENU.find(x => x[0] === page); $('#pageTitle').textContent = m ? `${m[1]} ${m[2]}` : (page === 'settings' ? '⚙️ Settings' : TITLE());
+  const fn = V[page] || V.home; const navKey = page === 'models' ? 'write' : page; paintNav(navKey);
+  const m = page === 'models' ? ['models', '📚', 'Model Sentences'] : MENU.find(x => x[0] === page); $('#pageTitle').textContent = m ? `${m[1]} ${m[2]}` : (page === 'settings' ? '⚙️ Settings' : TITLE());
   document.title = (m ? m[2] + ' · ' : '') + TITLE();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   const view = $('#view'); view.className = 'view'; view.innerHTML = ''; fn(view, decodeURIComponent(arg)); hydratePics(view); window.scrollTo(0, 0);
@@ -471,7 +481,7 @@ V.write = (el, id) => {
   <div class="actionbar" id="ab"></div>
   <div id="printArea" hidden></div>`;
   actionBar(el, { left: `<button class="btn" id="prevW"><span aria-hidden="true">◀</span> Back</button><button class="btn" id="printB"><span aria-hidden="true">🖨</span> Print</button>`,
-    right: `<button class="btn sky" id="sayMine"><span aria-hidden="true">🔊</span> Read mine</button><button class="btn grape" id="exB"><span aria-hidden="true">👀</span> Example</button><button class="btn sun" id="nextW">Next <span aria-hidden="true">▶</span></button>` });
+    right: `<button class="btn sky" id="sayMine"><span aria-hidden="true">🔊</span> Read mine</button><a class="btn grape" href="#/models/${w.id}"><span aria-hidden="true">📚</span> Model sentences</a><button class="btn sun" id="nextW">Next <span aria-hidden="true">▶</span></button>` });
   const ta = $('#sentT');
   const paint = () => {
     const c = checkSentence(w, ta.value);
@@ -485,10 +495,6 @@ V.write = (el, id) => {
   let tm; ta.oninput = () => { paint(); clearTimeout(tm); tm = setTimeout(() => { S.sentences[sentKey(w.id)] = ta.value; save(); }, 400); };
   ta.onblur = () => { const before = (val || '').trim(); S.sentences[sentKey(w.id)] = ta.value; save(); const c = paint(); if (!before && ta.value.trim() && c.hasWord) { addStars(c.stars); studied(); if (c.stars === 3) toast('3-star sentence! ⭐⭐⭐'); } };
   $('#sayMine').onclick = () => ta.value.trim() ? speak(ta.value) : toast('Write your sentence first');
-  $('#exB').onclick = () => {
-    if (!checkSentence(w, ta.value).hasWord) { toast(`First write your own sentence with “${w.w}” ✏️`); ta.focus(); return; }
-    openDialog('Example sentence', `<p class="en prompt">${esc(w.ex)}</p><p class="muted">Just an example! Write your own sentence on the worksheet.</p><button class="btn sky" data-say="${esc(w.ex)}"><span aria-hidden="true">🔊</span> Listen</button>`);
-  };
   const go = d => { S.sentences[sentKey(w.id)] = ta.value; save(); location.hash = '#/write/' + order[(n + d + order.length) % order.length]; };
   $('#prevW').onclick = () => go(-1); $('#nextW').onclick = () => go(1);
   $('#printB').onclick = () => {
@@ -497,6 +503,23 @@ V.write = (el, id) => {
     pa.hidden = false; $$('#view > *').forEach(x => { if (x !== pa) x.classList.add('noprint'); });
     window.print(); pa.hidden = true; $$('#view > *').forEach(x => x.classList.remove('noprint'));
   };
+};
+
+/* ================= 모범 문장 (Section 3) ================= */
+V.models = (el, id) => {
+  const order = (set().sentenceOrder || words().map(w => w.id)).filter(x => W(x));
+  const list = order.map(W);
+  const plain = (w, i) => `${i + 1}. ${w.w}\n` + modelsOf(w).map((m, k) => `   ${k + 1}) ${m}`).join('\n');
+  const all = list.map(plain).join('\n\n');
+  el.innerHTML = `${pageHead('Model Sentences', `3 sentences for each word in ${esc(set().title)}. Read them, then write your own!`,
+    `<a class="btn" href="#/write/${esc(id || '')}"><span aria-hidden="true">◀</span> Sentences</a><button class="btn sun" type="button" data-copy="${esc(all)}"><span aria-hidden="true">📋</span> Copy all</button>`)}
+  <p class="rule"><span aria-hidden="true">📝</span> <b>Section 3 rule:</b> <span class="en">Write a sentence for each vocabulary. Make sure that the reader can get the hint of the definition of the word through the sentence.</span></p>
+  <nav class="jump" aria-label="Jump to a word">${list.map((w, i) => `<a class="wchip wide en" href="#/models/${w.id}" ${w.id === id ? 'aria-current="true"' : ''}>${i + 1}. ${esc(w.w)}</a>`).join('')}</nav>
+  <div class="model-list">${list.map((w, i) => { const ms = modelsOf(w); return `<section class="card model-card ${w.id === id ? 'on' : ''}" id="m-${w.id}" aria-labelledby="mh-${w.id}">
+    <div class="mc-head"><span class="num" aria-hidden="true">${i + 1}</span><h2 id="mh-${w.id}" class="en">${esc(w.w)}</h2><span class="tag en">${esc(w.pos)}</span><p class="muted en mc-def">${esc(w.def)}</p>
+      <a class="btn sm grape" href="#/write/${w.id}"><span aria-hidden="true">✏️</span> Write my own</a><button class="btn sm" type="button" data-copy="${esc(ms.join('\n'))}"><span aria-hidden="true">📋</span> Copy 3</button></div>
+    <ol class="model-sents">${ms.map((m, k) => `<li><span class="ms-n" aria-hidden="true">${k + 1}</span><span class="ms-text en">${markWord(m, w)}</span>${sayBtn(m, `Listen to sentence ${k + 1}`)}<button class="say" type="button" data-copy="${esc(m)}" aria-label="Copy sentence ${k + 1} for ${esc(w.w)}"><span aria-hidden="true">📋</span></button></li>`).join('')}</ol></section>`; }).join('')}</div>`;
+  if (id) { const t = document.getElementById('m-' + id); if (t) requestAnimationFrame(() => t.scrollIntoView({ block: 'start' })); }
 };
 
 /* ================= 오답 노트 ================= */
