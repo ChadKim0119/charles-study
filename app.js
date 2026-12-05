@@ -659,7 +659,7 @@ V.settings = (el) => {
     </section>
   </div>
   <section class="sec" aria-labelledby="stBk">${secHead('stBk', '💾 Backup')}
-    <div class="card sec-card">${row('Move or back up records', 'Records stay in this browser. Export a file and import it on the other device (photos not included).', `<div class="row"><button class="btn sun" id="exp"><span aria-hidden="true">⬇️</span> Export</button><label class="btn"><span aria-hidden="true">⬆️</span> Import<input type="file" id="imp" accept="application/json" class="sr"></label></div>`)}
+    <div class="card sec-card">${row('Move or back up records', 'Learning records stay in this browser — export a file and import it on the other device. Drawings in My Works use the family cloud, so they are already on every device.', `<div class="row"><button class="btn sun" id="exp"><span aria-hidden="true">⬇️</span> Export</button><label class="btn"><span aria-hidden="true">⬆️</span> Import<input type="file" id="imp" accept="application/json" class="sr"></label></div>`)}
     ${row('Start over', 'Erase all records on this device.', '<button class="btn coral" id="rst">Start over</button>')}</div></section>
   <section class="sec" aria-labelledby="stPj">${secHead('stPj', '🛠 Project')}
     <div class="card sec-card">
@@ -688,6 +688,23 @@ const COLORS = [['Red', [220, 50, 50], 'Fiery'], ['Orange', [245, 140, 40], 'Tan
 const BADGES = [[1, '🖍️', 'First Drawing'], [5, '🌱', 'Rising Artist'], [10, '🌟', 'Super Artist'], [25, '🏅', 'Master Artist'], [50, '🏆', 'Gallery Legend'], [100, '👑', 'Art Royalty']];
 const ensureW = () => { S.works ||= []; S.worksPref ||= { auto: true, clean: true, sort: 'new', view: 'grid' }; };
 ensureW();
+const b64 = blob => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
+/* 가족 클라우드: 가족 코드를 넣은 기기(폰·아이패드·맥)끼리 같은 그림을 봄 */
+const Cloud = {
+  avail: false, on: false, setup: false, checked: false, list: [], loadedAt: 0, busy: false,
+  async status() { try { const r = await fetch('/api/auth', { cache: 'no-store' }); if (!r.ok) throw 0; const j = await r.json(); this.avail = true; this.on = !!j.authed; this.setup = !!j.setup; } catch (e) { this.avail = false; this.on = false; } this.checked = true; if (this.on) { try { this.list = JSON.parse(localStorage.getItem('charles-works-cache') || '[]'); } catch (e) {} } },
+  async auth(code, mode) { const r = await fetch('/api/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, mode }) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Could not connect'); this.on = true; this.setup = false; },
+  async signout() { await fetch('/api/auth', { method: 'DELETE' }).catch(() => {}); this.on = false; this.list = []; localStorage.removeItem('charles-works-cache'); },
+  async load() { const r = await fetch('/api/works', { cache: 'no-store' }); if (r.status === 401) { this.on = false; return; } if (!r.ok) throw new Error('load'); this.list = await r.json(); this.loadedAt = Date.now(); try { localStorage.setItem('charles-works-cache', JSON.stringify(this.list)); } catch (e) {} },
+  img(id, k) { const w = this.list.find(x => x.id === id); return `/api/img?id=${encodeURIComponent(id)}&k=${k}&v=${w ? w.v : 0}`; },
+  async put(meta, blobs) { const body = { meta }; for (const k of ['o', 'f', 't']) if (blobs[k]) body[k] = await b64(blobs[k]); const r = await fetch('/api/works', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error('upload'); const j = await r.json(); meta.v = j.v; return j; },
+  async meta(m) { const r = await fetch('/api/works', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ meta: m }) }); if (!r.ok) throw new Error('save'); try { localStorage.setItem('charles-works-cache', JSON.stringify(this.list)); } catch (e) {} },
+  async del(id) { const r = await fetch('/api/works?id=' + encodeURIComponent(id), { method: 'DELETE' }); if (!r.ok) throw new Error('delete'); }
+};
+const WL = () => Cloud.on ? Cloud.list : S.works;
+const metaOf = w => ({ id: w.id, title: w.title, date: w.date, added: w.added, tags: w.tags, note: w.note, fav: w.fav, rot: w.rot || 0, quad: w.quad || null, clean: w.clean !== false, straightened: !!w.straightened, colors: w.colors || [], w: w.w, h: w.h });
+async function persistMeta(w, fields) { if (Cloud.on) { try { await Cloud.meta({ id: w.id, ...fields }); } catch (e) { toast('Could not save to the family cloud — try again'); } } else save(); }
+async function getBlob(id, k) { if (Cloud.on) { const r = await fetch(Cloud.img(id, k)); return r.ok ? r.blob() : null; } const b = await idb.get({ o: 'worko:', f: 'work:', t: 'workt:' }[k] + id).catch(() => null); return typeof b === 'string' ? (await fetch(b)).blob() : b; }
 const loadImg = blob => new Promise((res, rej) => { const u = URL.createObjectURL(blob); const im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = e => { URL.revokeObjectURL(u); rej(e); }; im.src = u; });
 const toBlob = (c, q = .88) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
 const canvasOf = (src, max) => { const k = Math.min(1, max / Math.max(src.width, src.height)); const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(src.width * k)); c.height = Math.max(1, Math.round(src.height * k)); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c; };
@@ -743,50 +760,72 @@ function analyzeColors(c) {
   const order = [...cnt.entries()].filter(([, v]) => v >= tot * .08).sort((a, b) => b[1] - a[1]).map(([k]) => COLORS[k][0]);
   return order.length ? order.slice(0, 3) : ['Gray'];
 }
-const autoTitle = colors => { const c = COLORS.find(x => x[0] === colors[0]) || COLORS[9]; const n = S.works.filter(w => w.title.startsWith(`${c[2]} ${c[0]}`)).length + 1; return `${c[2]} ${c[0]} #${n}`; };
+const autoTitle = colors => { const c = COLORS.find(x => x[0] === colors[0]) || COLORS[9]; const n = WL().filter(w => w.title.startsWith(`${c[2]} ${c[0]}`)).length + 1; return `${c[2]} ${c[0]} #${n}`; };
 
 /* 사진 한 장 처리: 원본 보관 → (자동) 펴기·자르기 → 색 보정 → 저장 */
 async function processWork(rec, srcBlob, opt) {
   const im = await loadImg(srcBlob); let base = rotateCanvas(canvasOf(im, 2400), rec.rot || 0);
   let q = opt.quad || (opt.auto ? detectQuad(base) : null); rec.quad = q; rec.straightened = !!q;
-  let out = q ? warp(base, q) : canvasOf(base, 2000); if (opt.clean) out = cleanColors(out); rec.clean = !!opt.clean;
+  let out = q ? warp(base, q, 1800) : canvasOf(base, 1800); if (opt.clean) out = cleanColors(out); rec.clean = !!opt.clean;
   rec.w = out.width; rec.h = out.height; rec.colors = analyzeColors(out);
-  await idb.put('work:' + rec.id, await toBlob(out, .9)); await idb.put('workt:' + rec.id, await toBlob(canvasOf(out, 480), .82));
-  return rec;
+  return { f: await toBlob(canvasOf(out, 1800), .86), t: await toBlob(canvasOf(out, 480), .8) };
+}
+async function storeWork(rec, blobs, isNew) {
+  if (Cloud.on) { await Cloud.put(metaOf(rec), blobs); if (isNew) Cloud.list.unshift(rec); try { localStorage.setItem('charles-works-cache', JSON.stringify(Cloud.list)); } catch (e) {} }
+  else { for (const [k, p] of [['o', 'worko:'], ['f', 'work:'], ['t', 'workt:']]) if (blobs[k]) await idb.put(p + rec.id, blobs[k]); if (isNew) S.works.unshift(rec); save(); }
+  dropThumb(rec.id);
 }
 async function addWorks(files) {
   ensureW();
   files = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp|gif)$/i.test(f.name)); if (!files.length) return toast('Please choose picture files');
-  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
-  const before = S.works.length, bar = $('#wkProg'); let done = 0;
+  if (!Cloud.on) try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  const before = WL().length, bar = () => $('#wkProg'); let done = 0;
   for (const f of files) {
-    if (bar) bar.textContent = `Fixing photo ${done + 1} of ${files.length}…`;
+    if (bar()) bar().textContent = `${Cloud.on ? 'Fixing & saving to the family cloud' : 'Fixing photo'} ${done + 1} of ${files.length}…`;
     await new Promise(r => setTimeout(r, 30));
-    try { const id = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); const orig = await toBlob(canvasOf(await loadImg(f), 2400), .9);
-      await idb.put('worko:' + id, orig);
+    try { const id = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); const o = await toBlob(canvasOf(await loadImg(f), 1800), .85);
       const rec = { id, title: '', date: ymd(f.lastModified || Date.now()), added: Date.now(), tags: [], note: '', fav: false, rot: 0 };
-      await processWork(rec, orig, { auto: S.worksPref.auto, clean: S.worksPref.clean }); rec.title = autoTitle(rec.colors); S.works.unshift(rec); save(); done++;
-    } catch (e) { toast(`Could not open ${f.name}`); }
+      const blobs = await processWork(rec, o, { auto: S.worksPref.auto, clean: S.worksPref.clean }); rec.title = autoTitle(rec.colors);
+      await storeWork(rec, { o, ...blobs }, true); done++;
+    } catch (e) { toast(Cloud.on ? `Could not save ${f.name} — check the internet` : `Could not open ${f.name}`); }
   }
-  if (bar) bar.textContent = '';
-  if (done) { burst(); addStars(done); const badge = BADGES.filter(b => before < b[0] && S.works.length >= b[0]).pop();
+  if (bar()) bar().textContent = '';
+  if (done) { burst(); addStars(done); const badge = BADGES.filter(b => before < b[0] && WL().length >= b[0]).pop();
     toast(badge ? `${badge[1]} New badge: ${badge[2]}!` : `🎨 ${done} drawing${done > 1 ? 's' : ''} added${S.worksPref.auto ? ' and straightened' : ''}!`); }
   if (location.hash.startsWith('#/works')) route();
 }
+async function uploadLocal() {
+  const list = [...S.works]; let n = 0; const bar = () => $('#wkProg');
+  for (const w of list) { if (bar()) bar().textContent = `Moving to the family cloud ${n + 1} of ${list.length}…`;
+    try { const blobs = { o: await getBlobLocal(w.id, 'o'), f: await getBlobLocal(w.id, 'f'), t: await getBlobLocal(w.id, 't') }; if (!blobs.f) continue;
+      await Cloud.put(metaOf(w), blobs); Cloud.list.unshift(w); for (const p of ['work:', 'workt:', 'worko:']) await idb.del(p + w.id); S.works = S.works.filter(x => x !== w); save(); n++;
+    } catch (e) { toast('Stopped — check the internet and try again'); break; } }
+  if (bar()) bar().textContent = ''; if (n) { toast(`☁️ ${n} drawing${n > 1 ? 's' : ''} moved to the family cloud`); burst(); } route();
+}
+async function getBlobLocal(id, k) { const b = await idb.get({ o: 'worko:', f: 'work:', t: 'workt:' }[k] + id).catch(() => null); return typeof b === 'string' ? (await fetch(b)).blob() : b; }
 const thumbs = new Map();
-async function thumbURL(id, full) { const k = (full ? 'work:' : 'workt:') + id; if (thumbs.has(k)) return thumbs.get(k); const b = await idb.get(k).catch(() => null); if (!b) return ''; const u = typeof b === 'string' ? b : URL.createObjectURL(b); thumbs.set(k, u); return u; }
+async function thumbURL(id, full) { if (Cloud.on) return Cloud.img(id, full ? 'f' : 't'); const k = (full ? 'work:' : 'workt:') + id; if (thumbs.has(k)) return thumbs.get(k); const b = await idb.get(k).catch(() => null); if (!b) return ''; const u = typeof b === 'string' ? b : URL.createObjectURL(b); thumbs.set(k, u); return u; }
 const dropThumb = id => ['work:', 'workt:'].forEach(p => { const u = thumbs.get(p + id); if (u && u.startsWith('blob:')) URL.revokeObjectURL(u); thumbs.delete(p + id); });
 
 function worksList() {
   const p = S.worksPref, q = (p.q || '').trim().toLowerCase();
-  let l = S.works.filter(w => (p.f === 'fav' ? w.fav : p.f && p.f.startsWith('c:') ? (w.colors || []).includes(p.f.slice(2)) : p.f && p.f.startsWith('t:') ? w.tags.includes(p.f.slice(2)) : true));
+  let l = WL().filter(w => (p.f === 'fav' ? w.fav : p.f && p.f.startsWith('c:') ? (w.colors || []).includes(p.f.slice(2)) : p.f && p.f.startsWith('t:') ? w.tags.includes(p.f.slice(2)) : true));
   if (q) l = l.filter(w => [w.title, w.note, w.tags.join(' '), (w.colors || []).join(' '), w.date, niceDate(w.date)].join(' ').toLowerCase().includes(q));
   const s = p.sort; l.sort((a, b) => s === 'old' ? a.date.localeCompare(b.date) || a.added - b.added : s === 'az' ? a.title.localeCompare(b.title) : b.date.localeCompare(a.date) || b.added - a.added);
   return l;
 }
 V.works = (el) => {
   ensureW();
-  const p = S.worksPref, all = S.works, list = worksList(), n = all.length;
+  if (!Cloud.checked) { el.innerHTML = '<p class="muted" role="status">Opening the gallery…</p>'; Cloud.status().then(() => Cloud.on ? Cloud.load().catch(() => {}) : 0).then(() => { if (location.hash.startsWith('#/works')) route(); }); return; }
+  if (Cloud.on && Date.now() - Cloud.loadedAt > 15000 && !Cloud.busy) { Cloud.busy = true; Cloud.load().then(() => { Cloud.busy = false; if (location.hash.startsWith('#/works') && !document.querySelector('dialog[open]')) route(); }).catch(() => { Cloud.busy = false; }); }
+  const p = S.worksPref, all = WL(), list = worksList(), n = all.length;
+  const cloudCard = !Cloud.avail ? '' : Cloud.on
+    ? (S.works.length ? `<section class="card cloud-card sun" aria-labelledby="ccT"><span class="dz-ic" aria-hidden="true">📲</span><div><h2 id="ccT" class="h3">${S.works.length} drawing${S.works.length > 1 ? 's are' : ' is'} only on this device</h2><p class="muted">Move them to the family cloud so every device can see them.</p></div><button class="btn sun" id="ccUp">Move to cloud <span aria-hidden="true">☁️</span></button></section>` : '')
+    : `<section class="card cloud-card sky" aria-labelledby="ccT"><span class="dz-ic" aria-hidden="true">☁️</span><div><h2 id="ccT" class="h3">${Cloud.setup ? 'Create a family code' : 'Connect to the family cloud'}</h2>
+       <p class="muted">${Cloud.setup ? 'Pick a code (4+ letters or numbers). Enter the same code once on the phone, iPad and Mac — then every drawing shows up everywhere.' : 'Enter the family code once on this device to see drawings saved from the phone, iPad or Mac.'}</p></div>
+       <form id="ccF" class="cc-form" autocomplete="off"><label for="ccC" class="sr">Family code</label><input class="input" id="ccC" type="password" autocomplete="current-password" placeholder="Family code" minlength="4" required>
+       ${Cloud.setup ? '<label for="ccC2" class="sr">Type the code again</label><input class="input" id="ccC2" type="password" placeholder="Type it again" minlength="4" required>' : ''}
+       <button class="btn sun">${Cloud.setup ? 'Create' : 'Connect'}</button><p class="cc-err" id="ccE" role="status"></p></form></section>`;
   const next = BADGES.find(b => n < b[0]), got = BADGES.filter(b => n >= b[0]);
   const tags = [...new Set(all.flatMap(w => w.tags))].sort(), cols = COLORS.map(c => c[0]).filter(c => all.some(w => (w.colors || []).includes(c)));
   const seg = (key, opts, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, t]) => `<button type="button" class="${p[key] === v ? 'on' : ''}" aria-pressed="${p[key] === v}" data-wp="${key}" data-v="${v}">${t}</button>`).join('')}</div>`;
@@ -796,8 +835,9 @@ V.works = (el) => {
     return `${head}<figure class="work ${p.view === 'wall' ? 'framed' : ''}" style="--tilt:${((w.id.charCodeAt(2) % 5) - 2) * .8}deg"><button type="button" class="work-open" data-open="${w.id}" aria-label="${esc(w.title)}, ${niceDate(w.date)}. Open"><img data-thumb="${w.id}" alt="" width="320" height="240"></button>
       <figcaption><span class="wt">${esc(w.title)}</span><span class="wd">${niceDate(w.date)}</span></figcaption>
       <button type="button" class="favbtn ${w.fav ? 'on' : ''}" data-fav="${w.id}" aria-pressed="${w.fav}" aria-label="Favorite ${esc(w.title)}"><span aria-hidden="true">${w.fav ? '★' : '☆'}</span></button></figure>`; }).join('');
-  el.innerHTML = `${pageHead('My Works', `${n} drawing${n === 1 ? '' : 's'} by ${esc(S.name)} · saved on this device`,
+  el.innerHTML = `${pageHead('My Works', `${n} drawing${n === 1 ? '' : 's'} by ${esc(S.name)} · ${Cloud.on ? '<span class="cloud-on">☁️ Family cloud — same on every device</span>' : 'saved on this device'}`,
     `${n ? `<button class="btn" id="wkRand"><span aria-hidden="true">🎲</span> Surprise me</button><button class="btn" id="wkShow"><span aria-hidden="true">▶</span> Slideshow</button>` : ''}<button class="btn sun" id="wkAdd"><span aria-hidden="true">＋</span> Add drawings</button>`)}
+  ${cloudCard}
   <input type="file" id="wkFile" accept="image/*" multiple class="sr" tabindex="-1" aria-hidden="true">
   <section class="dropzone ${n ? 'slim' : ''}" id="wkDrop" aria-labelledby="dzT">
     <span class="dz-ic" aria-hidden="true">🖼️</span>
@@ -814,18 +854,24 @@ V.works = (el) => {
   <div class="fchips" role="group" aria-label="Filter">${chip('', 'All')}${chip('fav', 'Favorites', '★ ')}${cols.map(c => chip('c:' + c, c, `<i class="sw" style="background:rgb(${COLORS.find(x => x[0] === c)[1]})"></i>`)).join('')}${tags.map(t => chip('t:' + t, t, '# ')).join('')}</div>
   <p class="muted result-n" role="status">${list.length === n ? '' : `${list.length} of ${n} shown`}</p>
   ${list.length ? `<div class="works ${p.view}">${items}</div>` : '<div class="card empty-row">No drawings match. Try another word.</div>'}`
-  : `<section class="card empty"><svg class="mascot" aria-hidden="true"><use href="#tori"/></svg><h2>Your gallery is waiting!</h2><p class="muted">Take a photo of a drawing and add it. Tori will straighten and name it for you.</p></section>`}`;
+  : `<section class="card empty"><svg class="mascot" aria-hidden="true"><use href="#tori"/></svg><h2>Your gallery is waiting!</h2><p class="muted">Take a photo of a drawing and add it. Tori will straighten and name it for you.</p></section>`}
+  ${Cloud.on ? '<p class="muted cloud-foot">Connected to the family cloud on this device. <button type="button" class="linklike" id="ccOut">Disconnect this device</button></p>' : ''}`;
   function row2(t, id, on) { return `<label class="toggle"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}> <span>${t}</span></label>`; }
   const fi = $('#wkFile'); const pickFiles = () => fi.click();
   $('#wkAdd').onclick = pickFiles; $('#wkAdd2').onclick = pickFiles; fi.onchange = () => { addWorks(fi.files); fi.value = ''; };
   $('#wkAuto').onchange = e => { p.auto = e.target.checked; save(); }; $('#wkClean').onchange = e => { p.clean = e.target.checked; save(); };
+  if ($('#ccF')) $('#ccF').onsubmit = async e => { e.preventDefault(); const c = $('#ccC').value.trim(), er = $('#ccE');
+    if (Cloud.setup && c !== $('#ccC2').value.trim()) { er.textContent = '✗ The two codes are different.'; return; }
+    er.textContent = 'Connecting…'; try { await Cloud.auth(c, Cloud.setup ? 'setup' : 'login'); await Cloud.load(); toast('☁️ Connected to the family cloud'); route(); } catch (x) { er.textContent = '✗ ' + x.message; $('#ccC').focus(); } };
+  if ($('#ccUp')) $('#ccUp').onclick = uploadLocal;
+  if ($('#ccOut')) $('#ccOut').onclick = async () => { if (!confirm('Disconnect this device from the family cloud? Drawings stay safe in the cloud.')) return; await Cloud.signout(); route(); };
   if (!n) return;
   $$('[data-wp]', el).forEach(b => b.onclick = () => { p[b.dataset.wp] = b.dataset.v; save(); route(); });
   $$('[data-wf]', el).forEach(b => b.onclick = () => { p.f = b.dataset.wf; save(); route(); });
   let tq; $('#wkQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { p.q = e.target.value; save(); const pos = e.target.selectionStart; route(); const q = $('#wkQ'); q.focus(); q.setSelectionRange(pos, pos); }, 250); };
   $$('[data-open]', el).forEach(b => b.onclick = () => openViewer(b.dataset.open, list.map(w => w.id)));
-  $$('[data-fav]', el).forEach(b => b.onclick = () => { const w = S.works.find(x => x.id === b.dataset.fav); w.fav = !w.fav; save(); b.classList.toggle('on', w.fav); b.setAttribute('aria-pressed', w.fav); b.firstChild.textContent = w.fav ? '★' : '☆'; if (w.fav) toast('★ Added to favorites'); });
-  $('#wkRand').onclick = () => { const w = pick(S.works); openViewer(w.id, S.works.map(x => x.id)); };
+  $$('[data-fav]', el).forEach(b => b.onclick = () => { const w = WL().find(x => x.id === b.dataset.fav); w.fav = !w.fav; persistMeta(w, { fav: w.fav }); b.classList.toggle('on', w.fav); b.setAttribute('aria-pressed', w.fav); b.firstChild.textContent = w.fav ? '★' : '☆'; if (w.fav) toast('★ Added to favorites'); });
+  $('#wkRand').onclick = () => { const w = pick(WL()); openViewer(w.id, WL().map(x => x.id)); };
   $('#wkShow').onclick = () => openViewer(list[0].id, list.map(w => w.id), true);
   $('#wkZip').onclick = downloadZip;
   $$('img[data-thumb]', el).forEach(async im => { im.src = await thumbURL(im.dataset.thumb); });
@@ -848,7 +894,7 @@ function openViewer(id, ids, slideshow = false) {
     <div class="vw-mid"><button type="button" class="say" id="vwF"></button><button type="button" class="btn sm" id="vwE"><span aria-hidden="true">✂️</span> Fix photo</button><button type="button" class="btn sm" id="vwInfo"><span aria-hidden="true">✏️</span> Name & tags</button><button type="button" class="btn sm" id="vwD"><span aria-hidden="true">⬇️</span> Save</button><button type="button" class="btn sm" id="vwX"><span aria-hidden="true">🗑</span> Delete</button></div>
     <div class="ab-r"><button type="button" class="btn sun" id="vwNx" aria-label="Next drawing"><span aria-hidden="true">▶</span></button></div></div>`;
   document.body.append(d);
-  const W = () => S.works.find(w => w.id === ids[i]);
+  const W = () => WL().find(w => w.id === ids[i]);
   const show = async () => { const w = W(); if (!w) return d.close(); zoom = false; d.classList.remove('zoom');
     $('#vwT', d).innerHTML = `<b>${esc(w.title)}</b> <span class="muted">${niceDate(w.date)}${w.tags.length ? ' · ' + w.tags.map(t => '#' + esc(t)).join(' ') : ''}</span>`; $('#vwN', d).textContent = `${i + 1} / ${ids.length}`;
     const img = $('#vwI', d); img.alt = `${w.title}, drawn ${niceDate(w.date)}`; img.classList.remove('in'); img.src = await thumbURL(w.id, true); requestAnimationFrame(() => img.classList.add('in'));
@@ -857,9 +903,11 @@ function openViewer(id, ids, slideshow = false) {
   const play = on => { clearInterval(timer); timer = on ? setInterval(() => go(1), 4000) : null; d.classList.toggle('playing', !!on); $('#vwPlay', d).innerHTML = on ? '<span aria-hidden="true">⏸</span> Pause' : '<span aria-hidden="true">▶</span> Slideshow'; };
   $('#vwP', d).onclick = () => go(-1); $('#vwNx', d).onclick = () => go(1); $('#vwPlay', d).onclick = () => play(!timer);
   $('[data-x]', d).onclick = () => d.close();
-  $('#vwF', d).onclick = () => { const w = W(); w.fav = !w.fav; save(); show(); };
+  $('#vwF', d).onclick = () => { const w = W(); w.fav = !w.fav; persistMeta(w, { fav: w.fav }); show(); };
   $('#vwD', d).onclick = async () => { const w = W(); const a = document.createElement('a'); a.href = await thumbURL(w.id, true); a.download = `${w.date} ${w.title}.jpg`.replace(/[\\/:*?"<>|#]/g, ''); a.click(); };
-  $('#vwX', d).onclick = async () => { const w = W(); if (!confirm(`Delete “${w.title}”? This cannot be undone.`)) return; for (const k of ['work:', 'workt:', 'worko:']) await idb.del(k + w.id); dropThumb(w.id); S.works = S.works.filter(x => x !== w); save(); ids.splice(i, 1); toast('Deleted'); if (!ids.length) return d.close(); i = i % ids.length; show(); };
+  $('#vwX', d).onclick = async () => { const w = W(); if (!confirm(`Delete “${w.title}”? ${Cloud.on ? 'It will be removed from every device. ' : ''}This cannot be undone.`)) return;
+    if (Cloud.on) { try { await Cloud.del(w.id); } catch (e) { return toast('Could not delete — check the internet'); } Cloud.list = Cloud.list.filter(x => x !== w); try { localStorage.setItem('charles-works-cache', JSON.stringify(Cloud.list)); } catch (e) {} }
+    else { for (const k of ['work:', 'workt:', 'worko:']) await idb.del(k + w.id); S.works = S.works.filter(x => x !== w); save(); } dropThumb(w.id); ids.splice(i, 1); toast('Deleted'); if (!ids.length) return d.close(); i = i % ids.length; show(); };
   $('#vwInfo', d).onclick = () => editInfo(W(), show);
   $('#vwE', d).onclick = () => { play(false); fixPhoto(W(), () => { dropThumb(W().id); show(); }); };
   $('#vwS', d).onclick = () => { zoom = !zoom; d.classList.toggle('zoom', zoom); };
@@ -876,11 +924,11 @@ function editInfo(w, done) {
     <div class="field"><label for="eiN">Story about this drawing</label><textarea class="input" id="eiN">${esc(w.note)}</textarea></div>
     <p class="muted">Main colors: ${(w.colors || []).map(c => `<span class="tag"><i class="sw" style="background:rgb(${(COLORS.find(x => x[0] === c) || COLORS[9])[1]})"></i>${c}</span>`).join(' ')}</p>
     <div class="form-actions"><button type="button" class="btn" data-close>Cancel</button><button class="btn sun">Save</button></div></form>`);
-  $('#eiF', dlg).onsubmit = e => { e.preventDefault(); w.title = $('#eiT', dlg).value.trim() || w.title; w.date = $('#eiD', dlg).value || w.date; w.tags = $('#eiG', dlg).value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean); w.note = $('#eiN', dlg).value; save(); dlg.close(); toast('Saved'); done && done(); };
+  $('#eiF', dlg).onsubmit = e => { e.preventDefault(); w.title = $('#eiT', dlg).value.trim() || w.title; w.date = $('#eiD', dlg).value || w.date; w.tags = $('#eiG', dlg).value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean); w.note = $('#eiN', dlg).value; persistMeta(w, { title: w.title, date: w.date, tags: w.tags, note: w.note }); dlg.close(); toast('Saved'); done && done(); };
 }
 /* 펴기·자르기 편집기: 네 모서리를 끌거나(또는 방향키) 자동 찾기 */
 async function fixPhoto(w, done) {
-  const ob = await idb.get('worko:' + w.id); if (!ob) return toast('Original photo not found');
+  const ob = await getBlob(w.id, 'o'); if (!ob) return toast('Original photo not found');
   const im = await loadImg(ob); let rot = w.rot || 0, base = rotateCanvas(canvasOf(im, 2400), rot), q = (w.quad && w.quad.map(p => [...p])) || detectQuad(base) || fullQuad(base), clean = w.clean !== false;
   const dlg = openDialog('Fix photo', `<p class="muted">Drag the 4 corners to the paper edges. Arrow keys move a selected corner.</p>
     <div class="fx-stage" id="fxS"><canvas id="fxC"></canvas><svg id="fxV" aria-hidden="true"><polygon/></svg>${['Top-left', 'Top-right', 'Bottom-right', 'Bottom-left'].map((t, k) => `<button type="button" class="corner" data-k="${k}" aria-label="${t} corner"></button>`).join('')}</div>
@@ -899,17 +947,17 @@ async function fixPhoto(w, done) {
   $('#fxAuto', dlg).onclick = () => { const a = detectQuad(base); if (a) { q = a; place(); toast('Found the paper ✨'); } else toast("Couldn't find the edges — drag the corners"); };
   $('#fxFull', dlg).onclick = () => { q = fullQuad(base); place(); };
   $('#fxRot', dlg).onclick = () => { rot = (rot + 1) % 4; base = rotateCanvas(canvasOf(im, 2400), rot); q = detectQuad(base) || fullQuad(base); disp(); };
-  $('#fxOk', dlg).onclick = async () => { $('#fxOk', dlg).disabled = true; toast('Fixing…'); await new Promise(r => setTimeout(r, 30)); w.rot = rot; await processWork(w, ob, { quad: q.map(p => p.map(Math.round)), clean: $('#fxClean', dlg).checked }); save(); dlg.close(); toast('Photo fixed ✓'); done && done(); };
+  $('#fxOk', dlg).onclick = async () => { $('#fxOk', dlg).disabled = true; toast('Fixing…'); await new Promise(r => setTimeout(r, 30)); w.rot = rot; try { const bl = await processWork(w, ob, { quad: q.map(p => p.map(Math.round)), clean: $('#fxClean', dlg).checked }); await storeWork(w, bl, false); } catch (e) { $('#fxOk', dlg).disabled = false; return toast('Could not save — check the internet'); } dlg.close(); toast('Photo fixed ✓'); done && done(); };
   new ResizeObserver(place).observe(st); disp();
 }
 /* 모두 내려받기: 압축 없는 ZIP (사진 + works.json) */
 const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = crcT[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
 async function downloadZip() {
-  if (!S.works.length) return; toast('Packing drawings…'); const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  if (!WL().length) return; toast('Packing drawings…'); const enc = new TextEncoder(), parts = [], central = []; let off = 0;
   const files = []; const used = new Set();
-  for (const w of S.works) { const b = await idb.get('work:' + w.id); if (!b) continue; let nm = `${w.date} ${w.title}`.replace(/[\\/:*?"<>|#]/g, '').trim(); while (used.has(nm)) nm += '+'; used.add(nm); files.push([nm + '.jpg', new Uint8Array(await (typeof b === 'string' ? (await fetch(b)).blob() : b).arrayBuffer())]); }
-  files.push(['works.json', enc.encode(JSON.stringify(S.works, null, 1))]);
+  for (const w of WL()) { const b = await getBlob(w.id, 'f'); if (!b) continue; let nm = `${w.date} ${w.title}`.replace(/[\\/:*?"<>|#]/g, '').trim(); while (used.has(nm)) nm += '+'; used.add(nm); files.push([nm + '.jpg', new Uint8Array(await b.arrayBuffer())]); }
+  files.push(['works.json', enc.encode(JSON.stringify(WL().map(metaOf), null, 1))]);
   for (const [name, data] of files) { const nb = enc.encode(name), crc = crc32(data), h = new DataView(new ArrayBuffer(30));
     h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true);
     parts.push(h, nb, data); const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);

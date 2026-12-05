@@ -746,3 +746,14 @@ dialog.fixdlg .form-actions{position:sticky;bottom:-18px;background:var(--card);
   .vw-mid{order:3;flex-basis:100%;min-width:0}
   .vw-bar .ab-l{flex:1}
 }
+/* 가족 클라우드 (v1.7) */
+.cloud-card{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:center;padding:18px 22px;margin:0 0 16px}
+.cloud-card h2{margin:0}
+.cloud-card p{margin:2px 0 0}
+.cloud-card>.btn{grid-column:2;justify-self:end}
+.cc-form{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cc-form .input{flex:1;min-width:180px;max-width:280px}
+.cc-err{flex-basis:100%;margin:0;font-family:var(--f-kr);color:var(--warn-text);min-height:1.2em}
+.cloud-on{color:var(--ink)}
+.cloud-foot{margin-top:24px;font-size:.9em}
+.cloud-card:not(:has(.cc-form)){grid-template-columns:auto 1fr auto}.cloud-card:not(:has(.cc-form))>.btn{grid-column:3}
