@@ -175,9 +175,10 @@ window.PAIRS = [
         ['Let\'s ___ inside the little hole.','peer'],['He was ___ on winning the race.','intent']] }
 ];
 
-window.APP_VERSION = '1.8.0';
+window.APP_VERSION = '1.8.1';
 window.DEV_SESSION = { name:'철수의 Study Webpage 제작', url:'https://claude.ai/code/session_012dHuLUBynfJfgr5qKdR8KW', repo:'https://github.com/ChadKim0119/charles-study', date:'2026-12-02' };
 window.VERSIONS = [
+  ['1.8.1','2026-12-05','Colors look the same on every phone: the page now tells the browser it has its own day and night themes, so Samsung Internet dark mode and Chrome "darken websites" no longer repaint it. First visit follows the phone\'s dark mode'],
   ['1.8.0','2026-12-05','Learning records sync too: stars, quiz scores, sentences, review words, units, materials and their photos are the same on every device with the family code. Two devices can study at the same time — records are merged, not overwritten. Screen settings stay per device'],
   ['1.7.0','2026-12-05','Family cloud for My Works: enter one family code on the phone, iPad and Mac and every drawing shows up everywhere. Upload, favorite, rename, fix and delete sync across devices; drawings saved only on this device can be moved to the cloud'],
   ['1.6.0','2026-12-05','My Works: keep Charles\'s drawings. Upload many at once, drag & drop or paste; photos are auto straightened, cropped and color-cleaned (fix corners by hand anytime); auto names, search, colors/tags/favorites filters, grid or gallery wall, full-screen viewer with slideshow, badges, download all as ZIP'],

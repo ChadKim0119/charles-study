@@ -20,13 +20,13 @@
   --f-kr:'Fredoka','Jua','Pretendard',system-ui,sans-serif;
   --f-en:'Andika','Pretendard',system-ui,sans-serif;
   --f-body:'Pretendard',system-ui,-apple-system,sans-serif;
-  color-scheme:light;
+  color-scheme:only light;
 }
 html[data-theme="night"]{
   --paper:#1B1830; --paper-2:#242040; --card:#2C2750; --ink:#F6F1FF; --ink-2:#C9C0E6; --line:#8A7FC4;
   --sun-soft:#4A3F1C; --sky-soft:#1D3554; --mint-soft:#163F33; --coral-soft:#4B2228; --grape-soft:#352A63;
   --link:#9CCBFF; --focus:#FFD45C; --warn-text:#FF9C92; --ko:#CDBDFF;
-  color-scheme:dark;
+  color-scheme:only dark;
 }
 html[data-size="s"]{--fs:16px} html[data-size="m"]{--fs:18px} html[data-size="l"]{--fs:21px} html[data-size="xl"]{--fs:24px}
 
@@ -757,3 +757,7 @@ dialog.fixdlg .form-actions{position:sticky;bottom:-18px;background:var(--card);
 .cloud-on{color:var(--ink)}
 .cloud-foot{margin-top:24px;font-size:.9em}
 .cloud-card:not(:has(.cc-form)){grid-template-columns:auto 1fr auto}.cloud-card:not(:has(.cc-form))>.btn{grid-column:3}
+
+/* v1.8.1 — 이 사이트가 낮/밤을 직접 지원한다고 브라우저에 알림.
+   삼성 인터넷 다크 모드·크롬 "웹사이트 어둡게"가 색을 임의로 바꾸지 않게 함(color-scheme meta + 이 미디어 쿼리) */
+@media (prefers-color-scheme: dark){ html[data-theme="night"]{ color-scheme:only dark; } html[data-theme="day"]{ color-scheme:only light; } }

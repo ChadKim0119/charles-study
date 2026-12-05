@@ -23,7 +23,7 @@ function fresh() {
       id: 'm-seed', title: 'Vocabulary Study Guide', kind: 'Worksheet', date: seed.date, setId: seed.id,
       memo: 'Section 1 Match the Meaning 18/20 (precise and exactly swapped), Section 2 Fill in the Blank: 4 starred, 2 not checked, Section 3 Making Sentences not started', photos: 0 }],
     days: [], stars: 0, works: [],
-    settings: { theme: 'day', size: 'm', rate: 0.85, motion: 'on', picFirst: false, korean: false }
+    settings: { theme: (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'night' : 'day', size: 'm', rate: 0.85, motion: 'on', picFirst: false, korean: false }
   };
 }
 let S;
