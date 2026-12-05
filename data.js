@@ -175,9 +175,10 @@ window.PAIRS = [
         ['Let\'s ___ inside the little hole.','peer'],['He was ___ on winning the race.','intent']] }
 ];
 
-window.APP_VERSION = '1.5.1';
+window.APP_VERSION = '1.6.0';
 window.DEV_SESSION = { name:'철수의 Study Webpage 제작', url:'https://claude.ai/code/session_012dHuLUBynfJfgr5qKdR8KW', repo:'https://github.com/ChadKim0119/charles-study', date:'2026-12-02' };
 window.VERSIONS = [
+  ['1.6.0','2026-12-05','My Works: keep Charles\'s drawings. Upload many at once, drag & drop or paste; photos are auto straightened, cropped and color-cleaned (fix corners by hand anytime); auto names, search, colors/tags/favorites filters, grid or gallery wall, full-screen viewer with slideshow, badges, download all as ZIP'],
   ['1.5.1','2026-12-03','Model sentences made shorter (about 6–10 words) so they are easy to write and remember'],
   ['1.5.0','2026-12-03','Model Sentences: a button on Sentences opens 3 model sentences for every word (use the word + show its meaning, 2 lines max), each easy to copy'],
   ['1.4.0','2026-12-03','List screens polished: Review, Add Materials, My Progress and Settings share one page pattern (title + main action, sections, equal-height cards with actions at the bottom, settings rows with segmented controls)'],

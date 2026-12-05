@@ -22,7 +22,7 @@ function fresh() {
     stats: { [seed.id]: stats }, log: [], sentences: {}, materials: [{
       id: 'm-seed', title: 'Vocabulary Study Guide', kind: 'Worksheet', date: seed.date, setId: seed.id,
       memo: 'Section 1 Match the Meaning 18/20 (precise and exactly swapped), Section 2 Fill in the Blank: 4 starred, 2 not checked, Section 3 Making Sentences not started', photos: 0 }],
-    days: [], stars: 0,
+    days: [], stars: 0, works: [],
     settings: { theme: 'day', size: 'm', rate: 0.85, motion: 'on', picFirst: false, korean: false }
   };
 }
@@ -162,7 +162,7 @@ document.addEventListener('click', e => {
 /* ---------------- 메뉴 ---------------- */
 const MENU = [
   ['home', '🏠', 'Home'], ['cards', '🃏', 'Word Cards'], ['quiz', '🎯', 'Quiz'], ['pairs', '🔀', 'Tricky Pairs'],
-  ['write', '✏️', 'Sentences'], ['review', '📒', 'Review'], ['materials', '📥', 'Add Materials'], ['record', '📈', 'My Progress']
+  ['write', '✏️', 'Sentences'], ['review', '📒', 'Review'], ['materials', '📥', 'Add Materials'], ['record', '📈', 'My Progress'], ['works', '🎨', 'My Works']
 ];
 function paintNav(cur) {
   $('#sideNav').innerHTML = MENU.map(([k, ic, t]) => `<a href="#/${k}" ${k === cur ? 'aria-current="page"' : ''}><span class="ic" aria-hidden="true">${ic}</span>${t}</a>`).join('') +
@@ -679,6 +679,244 @@ V.settings = (el) => {
   $('#imp').onchange = async e => { try { const d = JSON.parse(await e.target.files[0].text()); if (!d.sets) throw 0; S = d; save(); applySettings(); toast('Imported'); route(); } catch (er) { toast('Could not read the file'); } };
   $('#rst').onclick = () => { if (confirm('Erase all records and start over?')) { S = fresh(); save(); applySettings(); route(); } };
 };
+
+/* ================= My Works (그림 보관함) ================= */
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const ymd = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const niceDate = s => { const [y, m, d] = s.split('-').map(Number); return `${MONTHS[m - 1].slice(0, 3)} ${d}, ${y}`; };
+const COLORS = [['Red', [220, 50, 50], 'Fiery'], ['Orange', [245, 140, 40], 'Tangerine'], ['Yellow', [245, 210, 50], 'Sunny'], ['Green', [60, 170, 80], 'Forest'], ['Blue', [50, 110, 220], 'Ocean'], ['Purple', [140, 80, 200], 'Magic'], ['Pink', [240, 120, 170], 'Bubblegum'], ['Brown', [130, 85, 50], 'Cocoa'], ['Black', [35, 35, 40], 'Midnight'], ['Gray', [140, 140, 145], 'Pencil']];
+const BADGES = [[1, '🖍️', 'First Drawing'], [5, '🌱', 'Rising Artist'], [10, '🌟', 'Super Artist'], [25, '🏅', 'Master Artist'], [50, '🏆', 'Gallery Legend'], [100, '👑', 'Art Royalty']];
+const ensureW = () => { S.works ||= []; S.worksPref ||= { auto: true, clean: true, sort: 'new', view: 'grid' }; };
+ensureW();
+const loadImg = blob => new Promise((res, rej) => { const u = URL.createObjectURL(blob); const im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = e => { URL.revokeObjectURL(u); rej(e); }; im.src = u; });
+const toBlob = (c, q = .88) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
+const canvasOf = (src, max) => { const k = Math.min(1, max / Math.max(src.width, src.height)); const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(src.width * k)); c.height = Math.max(1, Math.round(src.height * k)); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c; };
+const rotateCanvas = (src, q) => { q = ((q % 4) + 4) % 4; if (!q) return src; const c = document.createElement('canvas'); c.width = q % 2 ? src.height : src.width; c.height = q % 2 ? src.width : src.height; const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(q * Math.PI / 2); g.drawImage(src, -src.width / 2, -src.height / 2); return c; };
+
+/* 종이 모서리 찾기: 축소 → 흐림 → Otsu 이진화 → 가장 큰 밝은 덩어리 → 대각 극점 4개 */
+function detectQuad(src) {
+  const sm = canvasOf(src, 360), w = sm.width, h = sm.height, d = sm.getContext('2d').getImageData(0, 0, w, h).data;
+  const g = new Float32Array(w * h); for (let i = 0; i < w * h; i++) g[i] = .299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2];
+  const b = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const xx = x + i, yy = y + j; if (xx >= 0 && yy >= 0 && xx < w && yy < h) { s += g[yy * w + xx]; n++; } } b[y * w + x] = s / n; }
+  const hist = new Array(256).fill(0); b.forEach(v => hist[v | 0]++);
+  let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i]; let sB = 0, wB = 0, best = 0, t = 128;
+  for (let i = 0; i < 256; i++) { wB += hist[i]; if (!wB) continue; const wF = w * h - wB; if (!wF) break; sB += i * hist[i]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) ** 2; if (v > best) { best = v; t = i; } }
+  const lab = new Int32Array(w * h).fill(-1); let bestId = -1, bestN = 0, id = 0, pts = null;
+  for (let s0 = 0; s0 < w * h; s0++) { if (lab[s0] !== -1 || b[s0] <= t) continue; const st = [s0], mine = []; lab[s0] = id;
+    while (st.length) { const p = st.pop(); mine.push(p); const x = p % w, y = (p / w) | 0; for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1]) if (q >= 0 && lab[q] === -1 && b[q] > t) { lab[q] = id; st.push(q); } }
+    if (mine.length > bestN) { bestN = mine.length; bestId = id; pts = mine; } id++; }
+  if (!pts || bestN < w * h * .12) return null;
+  let tl, tr, br, bl, a = Infinity, bb = -Infinity, c = -Infinity, e = Infinity, minX = w, maxX = 0, minY = h, maxY = 0;
+  for (const p of pts) { const x = p % w, y = (p / w) | 0; if (x + y < a) { a = x + y; tl = [x, y]; } if (x + y > bb) { bb = x + y; br = [x, y]; } if (x - y > c) { c = x - y; tr = [x, y]; } if (x - y < e) { e = x - y; bl = [x, y]; } minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+  if (maxX - minX > w * .985 && maxY - minY > h * .985) return null;
+  const k = src.width / w, cx = (tl[0] + tr[0] + br[0] + bl[0]) / 4, cy = (tl[1] + tr[1] + br[1] + bl[1]) / 4;
+  return [tl, tr, br, bl].map(([x, y]) => [Math.round((x + (cx - x) * .008) * k), Math.round((y + (cy - y) * .008) * k)]);
+}
+const fullQuad = c => [[0, 0], [c.width, 0], [c.width, c.height], [0, c.height]];
+const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+function homography(dst, srcQ) { // 목표 사각형 좌표 → 원본 좌표
+  const A = [], B = []; for (let i = 0; i < 4; i++) { const [u, v] = dst[i], [x, y] = srcQ[i]; A.push([u, v, 1, 0, 0, 0, -u * x, -v * x]); B.push(x); A.push([0, 0, 0, u, v, 1, -u * y, -v * y]); B.push(y); }
+  for (let i = 0; i < 8; i++) { let m = i; for (let r = i + 1; r < 8; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r; [A[i], A[m]] = [A[m], A[i]]; [B[i], B[m]] = [B[m], B[i]];
+    for (let r = 0; r < 8; r++) if (r !== i) { const f = A[r][i] / A[i][i]; for (let c = i; c < 8; c++) A[r][c] -= f * A[i][c]; B[r] -= f * B[i]; } }
+  return B.map((v, i) => v / A[i][i]).concat(1);
+}
+function warp(src, q, max = 2000) {
+  let W = Math.max(dist(q[0], q[1]), dist(q[3], q[2])), H = Math.max(dist(q[0], q[3]), dist(q[1], q[2])); const k = Math.min(1, max / Math.max(W, H)); W = Math.max(8, Math.round(W * k)); H = Math.max(8, Math.round(H * k));
+  const Hm = homography([[0, 0], [W, 0], [W, H], [0, H]], q), sd = src.getContext('2d').getImageData(0, 0, src.width, src.height).data, sw = src.width, sh = src.height;
+  const out = document.createElement('canvas'); out.width = W; out.height = H; const o = out.getContext('2d').createImageData(W, H), od = o.data;
+  for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) { const z = Hm[6] * u + Hm[7] * v + 1, x = (Hm[0] * u + Hm[1] * v + Hm[2]) / z, y = (Hm[3] * u + Hm[4] * v + Hm[5]) / z;
+    const x0 = Math.max(0, Math.min(sw - 2, x | 0)), y0 = Math.max(0, Math.min(sh - 2, y | 0)), fx = Math.min(1, Math.max(0, x - x0)), fy = Math.min(1, Math.max(0, y - y0)), i0 = (y0 * sw + x0) * 4, i1 = i0 + sw * 4, oi = (v * W + u) * 4;
+    for (let ch = 0; ch < 3; ch++) od[oi + ch] = (sd[i0 + ch] * (1 - fx) + sd[i0 + 4 + ch] * fx) * (1 - fy) + (sd[i1 + ch] * (1 - fx) + sd[i1 + 4 + ch] * fx) * fy; od[oi + 3] = 255; }
+  out.getContext('2d').putImageData(o, 0, 0); return out;
+}
+function cleanColors(c) { // 종이를 하얗게: 채널별 1%·97% 지점으로 레벨 조정
+  const g = c.getContext('2d'), im = g.getImageData(0, 0, c.width, c.height), d = im.data, n = d.length / 4, lo = [], hi = [];
+  for (let ch = 0; ch < 3; ch++) { const hst = new Uint32Array(256); for (let i = ch; i < d.length; i += 4) hst[d[i]]++; let acc = 0, l = 0, h = 255; for (let v = 0; v < 256; v++) { acc += hst[v]; if (acc < n * .01) l = v; if (acc < n * .97) h = v; } lo[ch] = Math.min(l, 60); hi[ch] = Math.max(h, lo[ch] + 40); }
+  for (let i = 0; i < d.length; i += 4) for (let ch = 0; ch < 3; ch++) { const v = (d[i + ch] - lo[ch]) / (hi[ch] - lo[ch]); d[i + ch] = Math.max(0, Math.min(255, Math.pow(Math.max(0, v), .92) * 255)); }
+  g.putImageData(im, 0, 0); return c;
+}
+function analyzeColors(c) {
+  const sm = canvasOf(c, 60), d = sm.getContext('2d').getImageData(0, 0, sm.width, sm.height).data, cnt = new Map();
+  for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx > 225 && mx - mn < 30) continue; // 종이색 제외
+    let bi = 0, bd = Infinity; COLORS.forEach(([, rgb], k) => { const dd = (r - rgb[0]) ** 2 + (g - rgb[1]) ** 2 + (b - rgb[2]) ** 2; if (dd < bd) { bd = dd; bi = k; } }); cnt.set(bi, (cnt.get(bi) || 0) + 1); }
+  const tot = [...cnt.values()].reduce((x, y) => x + y, 0);
+  const order = [...cnt.entries()].filter(([, v]) => v >= tot * .08).sort((a, b) => b[1] - a[1]).map(([k]) => COLORS[k][0]);
+  return order.length ? order.slice(0, 3) : ['Gray'];
+}
+const autoTitle = colors => { const c = COLORS.find(x => x[0] === colors[0]) || COLORS[9]; const n = S.works.filter(w => w.title.startsWith(`${c[2]} ${c[0]}`)).length + 1; return `${c[2]} ${c[0]} #${n}`; };
+
+/* 사진 한 장 처리: 원본 보관 → (자동) 펴기·자르기 → 색 보정 → 저장 */
+async function processWork(rec, srcBlob, opt) {
+  const im = await loadImg(srcBlob); let base = rotateCanvas(canvasOf(im, 2400), rec.rot || 0);
+  let q = opt.quad || (opt.auto ? detectQuad(base) : null); rec.quad = q; rec.straightened = !!q;
+  let out = q ? warp(base, q) : canvasOf(base, 2000); if (opt.clean) out = cleanColors(out); rec.clean = !!opt.clean;
+  rec.w = out.width; rec.h = out.height; rec.colors = analyzeColors(out);
+  await idb.put('work:' + rec.id, await toBlob(out, .9)); await idb.put('workt:' + rec.id, await toBlob(canvasOf(out, 480), .82));
+  return rec;
+}
+async function addWorks(files) {
+  ensureW();
+  files = [...files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp|gif)$/i.test(f.name)); if (!files.length) return toast('Please choose picture files');
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  const before = S.works.length, bar = $('#wkProg'); let done = 0;
+  for (const f of files) {
+    if (bar) bar.textContent = `Fixing photo ${done + 1} of ${files.length}…`;
+    await new Promise(r => setTimeout(r, 30));
+    try { const id = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); const orig = await toBlob(canvasOf(await loadImg(f), 2400), .9);
+      await idb.put('worko:' + id, orig);
+      const rec = { id, title: '', date: ymd(f.lastModified || Date.now()), added: Date.now(), tags: [], note: '', fav: false, rot: 0 };
+      await processWork(rec, orig, { auto: S.worksPref.auto, clean: S.worksPref.clean }); rec.title = autoTitle(rec.colors); S.works.unshift(rec); save(); done++;
+    } catch (e) { toast(`Could not open ${f.name}`); }
+  }
+  if (bar) bar.textContent = '';
+  if (done) { burst(); addStars(done); const badge = BADGES.filter(b => before < b[0] && S.works.length >= b[0]).pop();
+    toast(badge ? `${badge[1]} New badge: ${badge[2]}!` : `🎨 ${done} drawing${done > 1 ? 's' : ''} added${S.worksPref.auto ? ' and straightened' : ''}!`); }
+  if (location.hash.startsWith('#/works')) route();
+}
+const thumbs = new Map();
+async function thumbURL(id, full) { const k = (full ? 'work:' : 'workt:') + id; if (thumbs.has(k)) return thumbs.get(k); const b = await idb.get(k).catch(() => null); if (!b) return ''; const u = typeof b === 'string' ? b : URL.createObjectURL(b); thumbs.set(k, u); return u; }
+const dropThumb = id => ['work:', 'workt:'].forEach(p => { const u = thumbs.get(p + id); if (u && u.startsWith('blob:')) URL.revokeObjectURL(u); thumbs.delete(p + id); });
+
+function worksList() {
+  const p = S.worksPref, q = (p.q || '').trim().toLowerCase();
+  let l = S.works.filter(w => (p.f === 'fav' ? w.fav : p.f && p.f.startsWith('c:') ? (w.colors || []).includes(p.f.slice(2)) : p.f && p.f.startsWith('t:') ? w.tags.includes(p.f.slice(2)) : true));
+  if (q) l = l.filter(w => [w.title, w.note, w.tags.join(' '), (w.colors || []).join(' '), w.date, niceDate(w.date)].join(' ').toLowerCase().includes(q));
+  const s = p.sort; l.sort((a, b) => s === 'old' ? a.date.localeCompare(b.date) || a.added - b.added : s === 'az' ? a.title.localeCompare(b.title) : b.date.localeCompare(a.date) || b.added - a.added);
+  return l;
+}
+V.works = (el) => {
+  ensureW();
+  const p = S.worksPref, all = S.works, list = worksList(), n = all.length;
+  const next = BADGES.find(b => n < b[0]), got = BADGES.filter(b => n >= b[0]);
+  const tags = [...new Set(all.flatMap(w => w.tags))].sort(), cols = COLORS.map(c => c[0]).filter(c => all.some(w => (w.colors || []).includes(c)));
+  const seg = (key, opts, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, t]) => `<button type="button" class="${p[key] === v ? 'on' : ''}" aria-pressed="${p[key] === v}" data-wp="${key}" data-v="${v}">${t}</button>`).join('')}</div>`;
+  const chip = (v, t, extra = '') => `<button type="button" class="fchip ${(p.f || '') === v ? 'on' : ''}" aria-pressed="${(p.f || '') === v}" data-wf="${v}">${extra}${t}</button>`;
+  let lastMonth = '';
+  const items = list.map(w => { const m = w.date.slice(0, 7); const head = p.sort !== 'az' && m !== lastMonth ? `<h2 class="month">${MONTHS[+m.slice(5) - 1]} ${m.slice(0, 4)}</h2>` : ''; lastMonth = m;
+    return `${head}<figure class="work ${p.view === 'wall' ? 'framed' : ''}" style="--tilt:${((w.id.charCodeAt(2) % 5) - 2) * .8}deg"><button type="button" class="work-open" data-open="${w.id}" aria-label="${esc(w.title)}, ${niceDate(w.date)}. Open"><img data-thumb="${w.id}" alt="" width="320" height="240"></button>
+      <figcaption><span class="wt">${esc(w.title)}</span><span class="wd">${niceDate(w.date)}</span></figcaption>
+      <button type="button" class="favbtn ${w.fav ? 'on' : ''}" data-fav="${w.id}" aria-pressed="${w.fav}" aria-label="Favorite ${esc(w.title)}"><span aria-hidden="true">${w.fav ? '★' : '☆'}</span></button></figure>`; }).join('');
+  el.innerHTML = `${pageHead('My Works', `${n} drawing${n === 1 ? '' : 's'} by ${esc(S.name)} · saved on this device`,
+    `${n ? `<button class="btn" id="wkRand"><span aria-hidden="true">🎲</span> Surprise me</button><button class="btn" id="wkShow"><span aria-hidden="true">▶</span> Slideshow</button>` : ''}<button class="btn sun" id="wkAdd"><span aria-hidden="true">＋</span> Add drawings</button>`)}
+  <input type="file" id="wkFile" accept="image/*" multiple class="sr" tabindex="-1" aria-hidden="true">
+  <section class="dropzone ${n ? 'slim' : ''}" id="wkDrop" aria-labelledby="dzT">
+    <span class="dz-ic" aria-hidden="true">🖼️</span>
+    <div><p id="dzT" class="dz-t">Drop photos of drawings here</p><p class="muted">or <button type="button" class="linklike" id="wkAdd2">choose files</button> · paste with Ctrl/⌘ + V · many at once is OK</p></div>
+    <div class="dz-opts">${row2('Auto straighten', 'wkAuto', p.auto)}${row2('Clean colors', 'wkClean', p.clean)}</div>
+    <p class="dz-prog" id="wkProg" role="status" aria-live="polite"></p>
+  </section>
+  ${n ? `<div class="badges" aria-label="Artist badges">${got.map(b => `<span class="badge" title="${b[2]}"><span aria-hidden="true">${b[1]}</span> ${b[2]}</span>`).join('')}${next ? `<span class="badge next"><span aria-hidden="true">${next[1]}</span> ${next[0] - n} more for <b>${next[2]}</b><span class="bar sm" aria-hidden="true"><i style="width:${(n - (got.length ? got[got.length - 1][0] : 0)) / (next[0] - (got.length ? got[got.length - 1][0] : 0)) * 100}%"></i></span></span>` : ''}</div>
+  <div class="wk-tools">
+    <div class="field search"><label for="wkQ" class="sr">Find a drawing</label><input class="input" id="wkQ" type="search" placeholder="🔎 Find by name, color, tag or month" value="${esc(p.q || '')}"></div>
+    ${seg('sort', [['new', 'Newest'], ['old', 'Oldest'], ['az', 'A–Z']], 'Sort')}${seg('view', [['grid', 'Grid'], ['wall', 'Wall']], 'View')}
+    <button class="btn sm" id="wkZip"><span aria-hidden="true">⬇️</span> Download all</button>
+  </div>
+  <div class="fchips" role="group" aria-label="Filter">${chip('', 'All')}${chip('fav', 'Favorites', '★ ')}${cols.map(c => chip('c:' + c, c, `<i class="sw" style="background:rgb(${COLORS.find(x => x[0] === c)[1]})"></i>`)).join('')}${tags.map(t => chip('t:' + t, t, '# ')).join('')}</div>
+  <p class="muted result-n" role="status">${list.length === n ? '' : `${list.length} of ${n} shown`}</p>
+  ${list.length ? `<div class="works ${p.view}">${items}</div>` : '<div class="card empty-row">No drawings match. Try another word.</div>'}`
+  : `<section class="card empty"><svg class="mascot" aria-hidden="true"><use href="#tori"/></svg><h2>Your gallery is waiting!</h2><p class="muted">Take a photo of a drawing and add it. Tori will straighten and name it for you.</p></section>`}`;
+  function row2(t, id, on) { return `<label class="toggle"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}> <span>${t}</span></label>`; }
+  const fi = $('#wkFile'); const pickFiles = () => fi.click();
+  $('#wkAdd').onclick = pickFiles; $('#wkAdd2').onclick = pickFiles; fi.onchange = () => { addWorks(fi.files); fi.value = ''; };
+  $('#wkAuto').onchange = e => { p.auto = e.target.checked; save(); }; $('#wkClean').onchange = e => { p.clean = e.target.checked; save(); };
+  if (!n) return;
+  $$('[data-wp]', el).forEach(b => b.onclick = () => { p[b.dataset.wp] = b.dataset.v; save(); route(); });
+  $$('[data-wf]', el).forEach(b => b.onclick = () => { p.f = b.dataset.wf; save(); route(); });
+  let tq; $('#wkQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { p.q = e.target.value; save(); const pos = e.target.selectionStart; route(); const q = $('#wkQ'); q.focus(); q.setSelectionRange(pos, pos); }, 250); };
+  $$('[data-open]', el).forEach(b => b.onclick = () => openViewer(b.dataset.open, list.map(w => w.id)));
+  $$('[data-fav]', el).forEach(b => b.onclick = () => { const w = S.works.find(x => x.id === b.dataset.fav); w.fav = !w.fav; save(); b.classList.toggle('on', w.fav); b.setAttribute('aria-pressed', w.fav); b.firstChild.textContent = w.fav ? '★' : '☆'; if (w.fav) toast('★ Added to favorites'); });
+  $('#wkRand').onclick = () => { const w = pick(S.works); openViewer(w.id, S.works.map(x => x.id)); };
+  $('#wkShow').onclick = () => openViewer(list[0].id, list.map(w => w.id), true);
+  $('#wkZip').onclick = downloadZip;
+  $$('img[data-thumb]', el).forEach(async im => { im.src = await thumbURL(im.dataset.thumb); });
+};
+/* 끌어다 놓기·붙여넣기 (My Works 화면에서) */
+let dragN = 0;
+document.addEventListener('dragenter', e => { if (!location.hash.startsWith('#/works') || !e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return; dragN++; document.body.classList.add('dragging'); });
+document.addEventListener('dragleave', () => { if (--dragN <= 0) { dragN = 0; document.body.classList.remove('dragging'); } });
+document.addEventListener('dragover', e => { if (location.hash.startsWith('#/works')) e.preventDefault(); });
+document.addEventListener('drop', e => { if (!location.hash.startsWith('#/works')) return; e.preventDefault(); dragN = 0; document.body.classList.remove('dragging'); if (e.dataTransfer.files.length) addWorks(e.dataTransfer.files); });
+document.addEventListener('paste', e => { if (!location.hash.startsWith('#/works') || e.target.closest('input,textarea')) return; const fs = [...(e.clipboardData || {}).files || []]; if (fs.length) { e.preventDefault(); addWorks(fs); } });
+
+/* 전체화면 보기 */
+function openViewer(id, ids, slideshow = false) {
+  let i = Math.max(0, ids.indexOf(id)), timer = null, zoom = false;
+  const d = document.createElement('dialog'); d.className = 'viewer'; d.setAttribute('aria-label', 'Drawing viewer');
+  d.innerHTML = `<div class="vw-top"><p class="vw-title" id="vwT"></p><p class="count" id="vwN"></p><button type="button" class="iconbtn" data-x aria-label="Close"><span aria-hidden="true">✕</span></button></div>
+  <div class="vw-stage" id="vwS"><img id="vwI" alt=""></div>
+  <div class="vw-bar"><div class="ab-l"><button type="button" class="btn" id="vwP" aria-label="Previous drawing"><span aria-hidden="true">◀</span></button><button type="button" class="btn" id="vwPlay"></button></div>
+    <div class="vw-mid"><button type="button" class="say" id="vwF"></button><button type="button" class="btn sm" id="vwE"><span aria-hidden="true">✂️</span> Fix photo</button><button type="button" class="btn sm" id="vwInfo"><span aria-hidden="true">✏️</span> Name & tags</button><button type="button" class="btn sm" id="vwD"><span aria-hidden="true">⬇️</span> Save</button><button type="button" class="btn sm" id="vwX"><span aria-hidden="true">🗑</span> Delete</button></div>
+    <div class="ab-r"><button type="button" class="btn sun" id="vwNx" aria-label="Next drawing"><span aria-hidden="true">▶</span></button></div></div>`;
+  document.body.append(d);
+  const W = () => S.works.find(w => w.id === ids[i]);
+  const show = async () => { const w = W(); if (!w) return d.close(); zoom = false; d.classList.remove('zoom');
+    $('#vwT', d).innerHTML = `<b>${esc(w.title)}</b> <span class="muted">${niceDate(w.date)}${w.tags.length ? ' · ' + w.tags.map(t => '#' + esc(t)).join(' ') : ''}</span>`; $('#vwN', d).textContent = `${i + 1} / ${ids.length}`;
+    const img = $('#vwI', d); img.alt = `${w.title}, drawn ${niceDate(w.date)}`; img.classList.remove('in'); img.src = await thumbURL(w.id, true); requestAnimationFrame(() => img.classList.add('in'));
+    const f = $('#vwF', d); f.innerHTML = `<span aria-hidden="true">${w.fav ? '★' : '☆'}</span>`; f.setAttribute('aria-pressed', w.fav); f.setAttribute('aria-label', 'Favorite'); f.classList.toggle('on', w.fav); };
+  const go = k => { i = (i + k + ids.length) % ids.length; show(); };
+  const play = on => { clearInterval(timer); timer = on ? setInterval(() => go(1), 4000) : null; d.classList.toggle('playing', !!on); $('#vwPlay', d).innerHTML = on ? '<span aria-hidden="true">⏸</span> Pause' : '<span aria-hidden="true">▶</span> Slideshow'; };
+  $('#vwP', d).onclick = () => go(-1); $('#vwNx', d).onclick = () => go(1); $('#vwPlay', d).onclick = () => play(!timer);
+  $('[data-x]', d).onclick = () => d.close();
+  $('#vwF', d).onclick = () => { const w = W(); w.fav = !w.fav; save(); show(); };
+  $('#vwD', d).onclick = async () => { const w = W(); const a = document.createElement('a'); a.href = await thumbURL(w.id, true); a.download = `${w.date} ${w.title}.jpg`.replace(/[\\/:*?"<>|#]/g, ''); a.click(); };
+  $('#vwX', d).onclick = async () => { const w = W(); if (!confirm(`Delete “${w.title}”? This cannot be undone.`)) return; for (const k of ['work:', 'workt:', 'worko:']) await idb.del(k + w.id); dropThumb(w.id); S.works = S.works.filter(x => x !== w); save(); ids.splice(i, 1); toast('Deleted'); if (!ids.length) return d.close(); i = i % ids.length; show(); };
+  $('#vwInfo', d).onclick = () => editInfo(W(), show);
+  $('#vwE', d).onclick = () => { play(false); fixPhoto(W(), () => { dropThumb(W().id); show(); }); };
+  $('#vwS', d).onclick = () => { zoom = !zoom; d.classList.toggle('zoom', zoom); };
+  d.addEventListener('keydown', e => { if (e.target.closest('input,textarea')) return; if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
+  let sx = null; $('#vwS', d).addEventListener('pointerdown', e => sx = e.clientX); $('#vwS', d).addEventListener('pointerup', e => { if (sx !== null && !zoom && Math.abs(e.clientX - sx) > 60) go(e.clientX < sx ? 1 : -1); sx = null; });
+  d.addEventListener('close', () => { play(false); d.remove(); if (location.hash.startsWith('#/works')) route(); });
+  d.showModal(); show(); play(slideshow);
+}
+function editInfo(w, done) {
+  const dlg = openDialog('Name & tags', `<form id="eiF" class="form" style="padding:0">
+    <div class="field"><label for="eiT">Title</label><input class="input" id="eiT" value="${esc(w.title)}" required></div>
+    <div class="field"><label for="eiD">Date drawn</label><input class="input" id="eiD" type="date" value="${w.date}"></div>
+    <div class="field"><label for="eiG">Tags <span class="muted">(comma between, e.g. school, dinosaur)</span></label><input class="input" id="eiG" value="${esc(w.tags.join(', '))}"></div>
+    <div class="field"><label for="eiN">Story about this drawing</label><textarea class="input" id="eiN">${esc(w.note)}</textarea></div>
+    <p class="muted">Main colors: ${(w.colors || []).map(c => `<span class="tag"><i class="sw" style="background:rgb(${(COLORS.find(x => x[0] === c) || COLORS[9])[1]})"></i>${c}</span>`).join(' ')}</p>
+    <div class="form-actions"><button type="button" class="btn" data-close>Cancel</button><button class="btn sun">Save</button></div></form>`);
+  $('#eiF', dlg).onsubmit = e => { e.preventDefault(); w.title = $('#eiT', dlg).value.trim() || w.title; w.date = $('#eiD', dlg).value || w.date; w.tags = $('#eiG', dlg).value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean); w.note = $('#eiN', dlg).value; save(); dlg.close(); toast('Saved'); done && done(); };
+}
+/* 펴기·자르기 편집기: 네 모서리를 끌거나(또는 방향키) 자동 찾기 */
+async function fixPhoto(w, done) {
+  const ob = await idb.get('worko:' + w.id); if (!ob) return toast('Original photo not found');
+  const im = await loadImg(ob); let rot = w.rot || 0, base = rotateCanvas(canvasOf(im, 2400), rot), q = (w.quad && w.quad.map(p => [...p])) || detectQuad(base) || fullQuad(base), clean = w.clean !== false;
+  const dlg = openDialog('Fix photo', `<p class="muted">Drag the 4 corners to the paper edges. Arrow keys move a selected corner.</p>
+    <div class="fx-stage" id="fxS"><canvas id="fxC"></canvas><svg id="fxV" aria-hidden="true"><polygon/></svg>${['Top-left', 'Top-right', 'Bottom-right', 'Bottom-left'].map((t, k) => `<button type="button" class="corner" data-k="${k}" aria-label="${t} corner"></button>`).join('')}</div>
+    <div class="row" style="margin-top:12px"><button type="button" class="btn sm" id="fxAuto"><span aria-hidden="true">✨</span> Find paper</button><button type="button" class="btn sm" id="fxFull"><span aria-hidden="true">⬜</span> Whole photo</button><button type="button" class="btn sm" id="fxRot"><span aria-hidden="true">↻</span> Rotate</button><label class="toggle"><input type="checkbox" id="fxClean" ${clean ? 'checked' : ''}> <span>Clean colors</span></label></div>
+    <div class="form-actions"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn sun" id="fxOk">Apply <span aria-hidden="true">✓</span></button></div>`, 'fixdlg');
+  const cv = $('#fxC', dlg), st = $('#fxS', dlg), poly = $('#fxV polygon', dlg), cs = $$('.corner', dlg);
+  const disp = () => { const k = Math.min(1, 1100 / Math.max(base.width, base.height)); const c2 = canvasOf(base, 1100); cv.width = c2.width; cv.height = c2.height; cv.getContext('2d').drawImage(c2, 0, 0); st.style.aspectRatio = `${base.width}/${base.height}`; st.style.setProperty('--ar', base.width / base.height); place(); };
+  const place = () => { const r = st.getBoundingClientRect(), sx = r.width / base.width, sy = r.height / base.height; $('#fxV', dlg).setAttribute('viewBox', `0 0 ${base.width} ${base.height}`); poly.setAttribute('points', q.map(p => p.join(',')).join(' '));
+    cs.forEach((c, k) => { c.style.left = (q[k][0] / base.width * 100) + '%'; c.style.top = (q[k][1] / base.height * 100) + '%'; }); };
+  cs.forEach((c, k) => {
+    c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); c.classList.add('drag'); });
+    c.addEventListener('pointermove', e => { if (!c.hasPointerCapture(e.pointerId)) return; const r = st.getBoundingClientRect(); q[k] = [Math.max(0, Math.min(base.width, (e.clientX - r.left) / r.width * base.width)), Math.max(0, Math.min(base.height, (e.clientY - r.top) / r.height * base.height))]; place(); });
+    c.addEventListener('pointerup', () => c.classList.remove('drag'));
+    c.addEventListener('keydown', e => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!m) return; e.preventDefault(); const s = (e.shiftKey ? .05 : .01) * Math.max(base.width, base.height); q[k] = [Math.max(0, Math.min(base.width, q[k][0] + m[0] * s)), Math.max(0, Math.min(base.height, q[k][1] + m[1] * s))]; place(); });
+  });
+  $('#fxAuto', dlg).onclick = () => { const a = detectQuad(base); if (a) { q = a; place(); toast('Found the paper ✨'); } else toast("Couldn't find the edges — drag the corners"); };
+  $('#fxFull', dlg).onclick = () => { q = fullQuad(base); place(); };
+  $('#fxRot', dlg).onclick = () => { rot = (rot + 1) % 4; base = rotateCanvas(canvasOf(im, 2400), rot); q = detectQuad(base) || fullQuad(base); disp(); };
+  $('#fxOk', dlg).onclick = async () => { $('#fxOk', dlg).disabled = true; toast('Fixing…'); await new Promise(r => setTimeout(r, 30)); w.rot = rot; await processWork(w, ob, { quad: q.map(p => p.map(Math.round)), clean: $('#fxClean', dlg).checked }); save(); dlg.close(); toast('Photo fixed ✓'); done && done(); };
+  new ResizeObserver(place).observe(st); disp();
+}
+/* 모두 내려받기: 압축 없는 ZIP (사진 + works.json) */
+const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = crcT[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+async function downloadZip() {
+  if (!S.works.length) return; toast('Packing drawings…'); const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const files = []; const used = new Set();
+  for (const w of S.works) { const b = await idb.get('work:' + w.id); if (!b) continue; let nm = `${w.date} ${w.title}`.replace(/[\\/:*?"<>|#]/g, '').trim(); while (used.has(nm)) nm += '+'; used.add(nm); files.push([nm + '.jpg', new Uint8Array(await (typeof b === 'string' ? (await fetch(b)).blob() : b).arrayBuffer())]); }
+  files.push(['works.json', enc.encode(JSON.stringify(S.works, null, 1))]);
+  for (const [name, data] of files) { const nb = enc.encode(name), crc = crc32(data), h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true);
+    parts.push(h, nb, data); const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true);
+    central.push(c, nb); off += 30 + nb.length + data.length; }
+  const cs = central.reduce((s, x) => s + (x.byteLength || x.length), 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([...parts, ...central, e], { type: 'application/zip' })); a.download = `${S.name}-works-${today()}.zip`; a.click(); toast('Downloaded ✓');
+}
 
 /* ---------------- 시작 ---------------- */
 applySettings(); route();
